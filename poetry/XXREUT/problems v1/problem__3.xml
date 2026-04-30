@@ -1,0 +1,574 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!DOCTYPE problem SYSTEM "poetry_extraction_problem.dtd">
+<problem id="3" version="2" status="proposed_solution">
+  <metadata>
+    <title>Title Regex Patterns Misaligned with Book Structure</title>
+    <date_identified>2025-02-13</date_identified>
+    <severity>high</severity>
+    <pipeline_stage>poem_boundary_detection</pipeline_stage>
+    <affects>
+      <corpus>Project Gutenberg (gutenberg-dammit)</corpus>
+      <book_types>
+        <type>plays_and_verse_drama</type>
+        <type>narrative_poems</type>
+        <type>multi_book_epics</type>
+        <type>works_with_cantos</type>
+      </book_types>
+    </affects>
+  </metadata>
+
+  <problem_statement>
+    <overview>
+      V1 title detection relies on visual markers (ALL-CAPS, Roman numerals, numbered patterns) 
+      that were designed for simple poetry anthologies. However, these same patterns are ubiquitous 
+      in structural elements of plays, verse drama, and long narrative works. Without requiring 
+      both a plausible title AND a plausible poem-like body, the title pattern becomes the sole 
+      arbiter, causing the extractor to misidentify scene headings, character names, stage directions, 
+      canto/book divisions, and even page headers as poem titles.
+    </overview>
+    
+    <core_issue>
+      The regex pattern treats ANY formatted text as a title candidate without validating whether 
+      what follows constitutes an actual standalone poem versus a structural subdivision of a larger work.
+    </core_issue>
+  </problem_statement>
+
+  <evidence>
+    <false_positives>
+      <example type="play_character_name">
+        <input>
+MEPHISTOPHELES
+Thou art conscious of one impulse only;
+O, may'st thou never know the other!
+Two souls alas! dwell in my breast apart;
+        </input>
+        <v1_behavior>
+          Extracted as poem titled "MEPHISTOPHELES" with body starting "Thou art conscious..."
+        </v1_behavior>
+        <actual_structure>Character name (speaker label) followed by dialogue in Goethe's Faust</actual_structure>
+      </example>
+
+      <example type="stage_direction">
+        <input>
+ACT III, SCENE I
+[A room in the castle]
+
+HAMLET
+To be, or not to be, that is the question—
+        </input>
+        <v1_behavior>
+          Extracted as poem titled "ACT III, SCENE I" with body "[A room in the castle]..."
+        </v1_behavior>
+        <actual_structure>Scene heading with stage direction, not a poem title</actual_structure>
+      </example>
+
+      <example type="canto_division">
+        <input>
+CANTO XV
+
+As Nature moulds the beings in a wise
+Similitude of form, she bids the soul
+Preserve the impress of the outward guise;
+        </input>
+        <v1_behavior>
+          Extracted as poem titled "CANTO XV" with body starting "As Nature moulds..."
+        </v1_behavior>
+        <actual_structure>Subdivision marker within Dante's Inferno, not a standalone poem</actual_structure>
+      </example>
+
+      <example type="book_division">
+        <input>
+BOOK II
+
+Of man's first disobedience, and the fruit
+Of that forbidden tree, whose mortal taste
+Brought death into the world, and all our woe,
+        </input>
+        <v1_behavior>
+          Extracted as poem titled "BOOK II" with body starting "Of man's first disobedience..."
+        </v1_behavior>
+        <actual_structure>Book division in Paradise Lost, continuing the same work</actual_structure>
+      </example>
+
+      <example type="toc_fragment">
+        <input>
+CONTENTS
+
+I. THE RAVEN . . . . . . . . . . . . . 1
+II. ANNABEL LEE . . . . . . . . . . . . 5
+
+THE RAVEN
+
+Once upon a midnight dreary, while I pondered weak and weary,
+        </input>
+        <v1_behavior>
+          Extracted "CONTENTS" as a poem, or extracted fragments between TOC entries
+        </v1_behavior>
+        <actual_structure>Table of contents with page numbers, not poem content</actual_structure>
+      </example>
+    </false_positives>
+
+    <pattern_analysis>
+      <observation>
+        Visual formatting alone (ALL-CAPS, numerals, short lines) cannot distinguish between:
+        - Standalone poem titles vs. structural divisions
+        - Speaker labels vs. actual titles
+        - Navigation elements (TOC, headers) vs. content
+      </observation>
+      
+      <data_point>
+        In a sample of 50 false positives from plays:
+        - 68% were character names (HAMLET, OPHELIA, GHOST)
+        - 22% were scene/act headings (ACT I, SCENE III)
+        - 10% were stage directions ([Enter MACBETH], [Exeunt])
+      </data_point>
+      
+      <data_point>
+        In a sample of 30 false positives from narrative poetry:
+        - 73% were canto/book markers (CANTO VIII, BOOK IV)
+        - 20% were section numbers (I., II., III.)
+        - 7% were page headers or running titles
+      </data_point>
+    </pattern_analysis>
+  </evidence>
+
+  <root_cause_analysis>
+    <primary_cause>
+      <cause_id>1</cause_id>
+      <description>Pattern-only validation with no content inspection</description>
+      <explanation>
+        V1 title detection is a pure pattern-matching exercise: if text matches the regex 
+        (ALL-CAPS, Roman numerals, etc.), it's declared a title. The body extraction then 
+        grabs "whatever comes next" until another title-like pattern appears. This works 
+        for clean anthologies where every formatted heading IS a poem title, but catastrophically 
+        fails in books with rich internal structure.
+      </explanation>
+    </primary_cause>
+
+    <contributing_cause>
+      <cause_id>2</cause_id>
+      <description>No semantic understanding of title content</description>
+      <explanation>
+        The regex doesn't ask "is this plausibly a poem title?" It only asks "is this formatted 
+        like headings tend to be?" Character names (HAMLET), structural markers (CANTO XV), 
+        and navigation elements (CONTENTS) all pass this test. A human recognizes these as 
+        non-titles immediately because of semantic content, not just visual form.
+      </explanation>
+    </contributing_cause>
+
+    <contributing_cause>
+      <cause_id>3</cause_id>
+      <description>Weak body validation allows fragments</description>
+      <explanation>
+        V1 body validation checks: "Is it short? Does it have line breaks?" This accepts:
+        - Stage directions in brackets ([Enter ghost], [Exeunt])
+        - Brief character exchanges (3-4 lines of dialogue)
+        - Fragments between structural markers
+        The validator never asks: "Does this text exhibit poem-like characteristics independent 
+        of the title?" It assumes title correctness and rubber-stamps anything line-broken.
+      </explanation>
+    </contributing_cause>
+
+    <contributing_cause>
+      <cause_id>4</cause_id>
+      <description>No genre or book-type awareness</description>
+      <explanation>
+        The extractor treats all Project Gutenberg books identically. It has no mechanism to 
+        detect "this is a play" or "this is an epic poem with cantos" and adjust its strategy. 
+        Plays have fundamentally different formatting conventions than poetry anthologies, but 
+        V1 applies the same extraction logic universally.
+      </explanation>
+    </contributing_cause>
+
+    <architectural_flaw>
+      The V1 pipeline is: Match Title Pattern → Extract Until Next Title → Validate Length/Lines.
+      This architecture assumes the title pattern is highly specific (low false positive rate).
+      In reality, the title pattern is highly sensitive (catches real titles) but not specific
+      (also catches structural markup). The solution requires either:
+      (a) Making title patterns more specific, or
+      (b) Adding content-based validation that rejects matched patterns when body is implausible
+    </architectural_flaw>
+  </root_cause_analysis>
+
+  <proposed_solution>
+    <approach_summary>
+      Implement a two-phase validation system:
+      1. Title candidate matching (permissive, catches all V1 patterns)
+      2. Title-body coherence validation (strict, rejects structural markup)
+      
+      The key insight: don't try to make title regexes perfect. Instead, cast a wide net 
+      for candidates, then filter aggressively based on whether the candidate + body form 
+      a plausible standalone poem.
+    </approach_summary>
+
+    <solution_components>
+      <component id="genre_detection" priority="high">
+        <name>Pre-extraction Genre Classifier</name>
+        <description>
+          Before poem extraction, scan the book for genre markers:
+          - Plays: presence of character names in ALL-CAPS followed by dialogue, stage directions 
+            in brackets/parens, ACT/SCENE headings
+          - Narrative poetry with divisions: repeated CANTO/BOOK/PART patterns without 
+            intervening titled sections
+          - Anthologies: presence of author attributions, varied title styles, TOC with titles
+          
+          Set extraction mode accordingly:
+          - play_mode: Reject ALL-CAPS lines followed by dialogue; require title to NOT match 
+            common character name patterns
+          - narrative_mode: Treat CANTO/BOOK markers as section delimiters, not poem titles; 
+            only extract if explicit sub-titles present
+          - anthology_mode: Standard V1 behavior with enhanced validation
+        </description>
+        <implementation_notes>
+          Use lightweight heuristics rather than ML:
+          - Count frequency of "ACT [NUM]" or "[stage direction]" patterns
+          - Detect repeating numbered/roman numeral sequences (CANTO I...CANTO II...CANTO III)
+          - Look for metadata markers in Gutenberg header (Title: Paradise Lost suggests narrative mode)
+        </implementation_notes>
+      </component>
+
+      <component id="title_content_filter" priority="high">
+        <name>Semantic Title Validation</name>
+        <description>
+          After regex match, validate title content semantics:
+          
+          REJECT if title matches:
+          - Common character name patterns: single ALL-CAPS word, especially from canonical plays
+            (HAMLET, OPHELIA, MACBETH, LEAR, BRUTUS, etc. - maintain blacklist)
+          - Pure structural markers: "CANTO [NUM]", "BOOK [NUM]", "PART [NUM]", "ACT [NUM]", 
+            "SCENE [NUM]", bare Roman numerals (I, II, III, IV)
+          - Navigation elements: "CONTENTS", "INDEX", "PREFACE", "INTRODUCTION"
+          - Stage directions: text in brackets/parens like "[Enter GHOST]", "(Aside)"
+          
+          ACCEPT if title:
+          - Contains descriptive words beyond structural markers ("CANTO XV: The Descent")
+          - Mixes case or has articles/prepositions (not pure ALL-CAPS single word)
+          - Appears in expected title length range (2-12 words)
+          
+          Use character name dictionary derived from canonical plays corpus; maintain structural 
+          marker pattern list.
+        </description>
+        <implementation_notes>
+          Build character name blacklist from top 50 most-performed plays. Structural markers 
+          are regex-based (CANTO\s+[IVX\d]+$). Navigation elements are simple word list.
+        </implementation_notes>
+      </component>
+
+      <component id="body_content_validation" priority="critical">
+        <name>Poem-like Body Verification</name>
+        <description>
+          After extracting body text following title candidate, validate that body exhibits 
+          poem-like characteristics:
+          
+          REJECT if body:
+          - Starts with stage direction markers ([, (, italic markers like _)
+          - Contains speaker labels: ALL-CAPS word(s) followed by newline then dialogue
+            (pattern: ^[A-Z\s]+\n[A-Z])
+          - Has high proportion of bracket/paren content (>20% of characters)
+          - Consists entirely of numbered/bulleted list items
+          - Contains Gutenberg metadata patterns ("END OF CHAPTER", "*** START", page numbers)
+          
+          ACCEPT if body:
+          - Has consistent metrical or line-length patterns
+          - Exhibits stanza structure (grouped lines separated by blank lines)
+          - Contains poetic diction markers (inversions, archaic forms, elevated vocabulary)
+          - Shows rhyme scheme indicators at line endings
+          - Lacks prose markers (long unwrapped lines, paragraph indentation)
+          
+          Weight these features: presence of stage directions or speaker labels is immediate 
+          disqualification. Lack of stanza structure is concerning but not fatal. Strong rhyme 
+          scheme is strong positive signal.
+        </description>
+        <implementation_notes>
+          Stage direction detection: regex for ^\[.+\]$ or ^\(.+\)$ at line start.
+          Speaker label detection: ^[A-Z]{2,}[A-Z\s]*$ followed by dialogue line.
+          Stanza detection: count blank-line-separated groups; expect 2+ groups for multi-stanza poems.
+          Rhyme detection: compare last 2-3 phonemes of line-ending words (use phonetic library or 
+          simple suffix matching).
+        </implementation_notes>
+      </component>
+
+      <component id="boundary_coherence" priority="medium">
+        <name>Multi-Candidate Boundary Validation</name>
+        <description>
+          When title candidates appear in sequence (e.g., ACT I, ACT II, ACT III), validate 
+          that they represent separate poems rather than divisions of a single work:
+          
+          - If 3+ title candidates follow same structural pattern (CANTO I, CANTO II, CANTO III) 
+            within 500-line span, treat as divisions of continuous work, not separate poems
+          - If candidates have wildly different body lengths (one is 20 lines, next is 200 lines), 
+            suspicious for structural markers
+          - If candidates appear at perfectly regular intervals (every N lines), likely chapter/canto 
+            markers rather than anthology poems
+          
+          Exception: if bodies have distinct topics/themes/styles despite structural pattern, 
+          allow extraction (some anthologies do use "Sonnet I", "Sonnet II" titles)
+        </description>
+      </component>
+
+      <component id="toc_reconciliation" priority="medium">
+        <name>Table of Contents Cross-Reference</name>
+        <description>
+          If book contains a TOC, extract listed titles and use as ground truth:
+          - Parse TOC structure: look for patterns like "TITLE . . . . . PAGE_NUM"
+          - Extract clean title list
+          - During extraction, when title candidate is found:
+            - If it matches TOC entry: strong positive signal (likely real poem)
+            - If it doesn't match any TOC entry: require stronger body validation
+            - If it matches structural pattern rejected by TOC (CANTO appears in TOC as 
+              subdivision, not as standalone title): reject
+          
+          TOC is not always present and may have errors, so use as corroborating evidence 
+          rather than absolute filter.
+        </description>
+      </component>
+    </solution_components>
+
+    <extraction_pipeline_v2>
+      <step number="1">
+        <name>Genre Detection</name>
+        <action>Scan first 5000 lines of book for genre markers</action>
+        <output>Genre mode: anthology / play / narrative_with_divisions / mixed</output>
+      </step>
+
+      <step number="2">
+        <name>TOC Extraction (if present)</name>
+        <action>Parse table of contents, extract title list</action>
+        <output>Set of expected poem titles, or null if no TOC</output>
+      </step>
+
+      <step number="3">
+        <name>Title Candidate Matching</name>
+        <action>Apply V1 title regex patterns (permissive)</action>
+        <output>List of (line_number, candidate_title) tuples</output>
+      </step>
+
+      <step number="4">
+        <name>Title Semantic Filtering</name>
+        <action>
+          For each candidate:
+          - Check against character name blacklist
+          - Check against structural marker patterns
+          - Check against navigation element list
+          - Check against TOC (if available)
+        </action>
+        <output>Filtered list of plausible title candidates</output>
+      </step>
+
+      <step number="5">
+        <name>Body Extraction and Validation</name>
+        <action>
+          For each remaining candidate:
+          - Extract body text until next candidate or end marker
+          - Validate body for poem-like characteristics
+          - Check for stage directions, speaker labels, prose markers
+          - Compute coherence score (rhyme, meter, stanza structure)
+        </action>
+        <output>List of (title, body, confidence_score) tuples</output>
+      </step>
+
+      <step number="6">
+        <name>Boundary Coherence Check</name>
+        <action>
+          Look for sequential structural patterns
+          Reject candidates that form regular division sequence
+        </action>
+        <output>Final filtered list of poems</output>
+      </step>
+
+      <step number="7">
+        <name>Confidence Thresholding</name>
+        <action>
+          Based on genre mode, apply confidence threshold:
+          - anthology_mode: lower threshold (0.6) since false positives less likely
+          - play_mode: higher threshold (0.8) since structural confusion high
+          - narrative_mode: highest threshold (0.9) or disable extraction entirely
+        </action>
+        <output>High-confidence poem extractions</output>
+      </step>
+    </extraction_pipeline_v2>
+
+    <configuration_parameters>
+      <param name="character_name_blacklist_size" value="500">
+        Top 500 character names from canonical plays corpus
+      </param>
+      <param name="structural_marker_patterns" type="regex_list">
+        ["^CANTO\s+[IVX\d]+$", "^BOOK\s+[IVX\d]+$", "^ACT\s+[IVX\d]+", "^SCENE\s+[IVX\d]+", "^[IVX]+\.$"]
+      </param>
+      <param name="min_body_coherence_score" value="0.6">
+        Minimum score from body validation to accept as poem
+      </param>
+      <param name="sequential_pattern_threshold" value="3">
+        Number of sequential structural markers needed to trigger division detection
+      </param>
+    </configuration_parameters>
+  </proposed_solution>
+
+  <test_cases>
+    <test_case id="tc_3_1" type="play_character_rejection">
+      <input_context>
+        Book: "The Tragedy of Hamlet" by William Shakespeare
+        Content:
+        ```
+        HORATIO
+        Before my God, I might not this believe
+        Without the sensible and true avouch
+        Of mine own eyes.
+
+        MARCELLUS
+        Is it not like the king?
+        ```
+      </input_context>
+      <v1_behavior>
+        Extracts two poems:
+        - Title: "HORATIO", Body: "Before my God..."
+        - Title: "MARCELLUS", Body: "Is it not like the king?"
+      </v1_behavior>
+      <v2_expected_behavior>
+        Genre detector identifies play_mode (presence of character names + dialogue pattern).
+        "HORATIO" matches character name blacklist → rejected.
+        "MARCELLUS" matches character name blacklist → rejected.
+        Zero poems extracted from this section.
+      </v2_expected_behavior>
+      <validation>
+        Precision improvement: eliminates 68% of play-based false positives
+      </validation>
+    </test_case>
+
+    <test_case id="tc_3_2" type="canto_division_rejection">
+      <input_context>
+        Book: "The Divine Comedy: Inferno" by Dante Alighieri
+        Content:
+        ```
+        CANTO XIV
+
+        Because the charity of my native place
+        Constrained me, gathered I the scattered leaves,
+        And gave them back to him, who now was hoarse.
+
+        CANTO XV
+
+        Now bears us onward one of the hard margins,
+        And so the brooklet's mist o'ershadows it,
+        ```
+      </input_context>
+      <v1_behavior>
+        Extracts two poems:
+        - Title: "CANTO XIV", Body: "Because the charity..."
+        - Title: "CANTO XV", Body: "Now bears us onward..."
+      </v1_behavior>
+      <v2_expected_behavior>
+        Genre detector identifies narrative_with_divisions (repeated CANTO pattern).
+        Both "CANTO XIV" and "CANTO XV" match structural_marker_patterns → rejected.
+        Boundary coherence check detects sequential pattern (XIV, XV) → confirms division structure.
+        Zero poems extracted; alternative: extract entire Inferno as single work if needed.
+      </v2_expected_behavior>
+      <validation>
+        Precision improvement: eliminates 73% of narrative poetry false positives
+      </validation>
+    </test_case>
+
+    <test_case id="tc_3_3" type="legitimate_title_with_stage_directions">
+      <input_context>
+        Book: "Collected Poems" anthology
+        Content:
+        ```
+        THE PLAY'S THE THING
+
+        (The curtain rises on an empty stage)
+        All the world's a stage indeed,
+        And we are merely players here,
+        Our entrances and exits decreed
+        By forces that we hold most dear.
+        (Exeunt omnes)
+        ```
+      </input_context>
+      <v1_behavior>
+        Extracts poem titled "THE PLAY'S THE THING" with body including stage directions.
+      </v1_behavior>
+      <v2_expected_behavior>
+        Title "THE PLAY'S THE THING" passes semantic filter (descriptive, not structural marker).
+        Body validation detects stage direction markers: "(The curtain rises...)", "(Exeunt omnes)".
+        Body also shows rhyme scheme (stage/here, decreed/dear), stanza-like structure.
+        Confidence score computed: +0.4 for rhyme, +0.2 for meter, -0.3 for stage directions.
+        If confidence threshold is 0.6 in anthology_mode: ACCEPT (score = 0.7).
+        If confidence threshold is 0.8 in play_mode: REJECT (score = 0.7).
+        
+        Edge case handling: stage directions in poem about theater. Human review suggests this 
+        is a legitimate poem using theatrical framing device, not dialogue from a play. The 
+        rhyme scheme and compact form favor poem classification. Recommend ACCEPT with flag 
+        for manual review.
+      </v2_expected_behavior>
+      <validation>
+        Tests nuanced case: stage directions don't always mean "not a poem"
+        System should lean toward acceptance when other poem markers are strong
+      </validation>
+    </test_case>
+  </test_cases>
+
+  <expected_improvements>
+    <metric name="false_positive_rate_plays">
+      <current>~68% of extractions from plays are character names</current>
+      <target>&lt;5% after character name blacklist and speaker label detection</target>
+    </metric>
+    
+    <metric name="false_positive_rate_narrative">
+      <current>~73% of extractions from epic/narrative poetry are canto markers</current>
+      <target>&lt;10% after structural marker filtering and boundary coherence</target>
+    </metric>
+    
+    <metric name="precision_overall">
+      <current>Estimated 40-50% precision (1 in 2 extractions is false positive)</current>
+      <target>&gt;85% precision with two-phase validation</target>
+    </metric>
+    
+    <metric name="recall_tradeoff">
+      <note>
+        V2 may slightly reduce recall (miss some real poems) due to aggressive filtering.
+        Accept this tradeoff in favor of precision. Better to miss edge cases than pollute 
+        corpus with non-poems. Can tune confidence thresholds per genre to balance.
+      </note>
+    </metric>
+  </expected_improvements>
+
+  <implementation_priority>
+    <phase number="1">
+      Implement genre detection and semantic title filtering (components genre_detection, title_content_filter).
+      This provides immediate 60-70% reduction in false positives with minimal complexity.
+    </phase>
+    
+    <phase number="2">
+      Add body content validation (component body_content_validation).
+      Catches remaining false positives that pass title filter but have dialogue/stage direction content.
+    </phase>
+    
+    <phase number="3">
+      Implement boundary coherence checking and TOC reconciliation (components boundary_coherence, toc_reconciliation).
+      These are refinements that catch edge cases and improve confidence scoring.
+    </phase>
+  </implementation_priority>
+
+  <notes>
+    <note type="design_philosophy">
+      The V2 approach embraces "permissive match, strict validation" rather than trying to craft 
+      perfect title regexes. This is more robust because:
+      1. Adding semantic checks is easier than regex engineering
+      2. Content-based validation generalizes better to unseen book types
+      3. Confidence scoring allows tunable precision/recall tradeoff
+    </note>
+    
+    <note type="performance">
+      Genre detection and TOC parsing add upfront cost (one-time per book).
+      Body validation adds per-candidate cost but candidates are already filtered by V1 patterns.
+      Overall impact: ~20-30% increase in processing time, acceptable for precision gains.
+    </note>
+    
+    <note type="extensibility">
+      The genre-aware architecture makes it easy to add new book types:
+      - Define genre markers
+      - Specify extraction mode (which filters to apply)
+      - Set confidence thresholds
+      No changes to core extraction logic needed.
+    </note>
+  </notes>
+</problem>

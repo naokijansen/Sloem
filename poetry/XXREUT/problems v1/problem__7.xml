@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<problem id="7">
+  <title>Process Failures: Monolithic Black-Box Execution</title>
+  
+  <description>
+    Running poetry extraction on the full gutenberg-dammit corpus as a single giant operation, 
+    without iterative development on a small test set, meant no feedback loop to catch systemic 
+    errors. A single flawed heuristic or validation rule got baked into thousands of extractions 
+    with no opportunity for refinement.
+  </description>
+
+  <evidence>
+    <observation type="extraction_quality">
+      Books yielding 300+ "poems" that read like biographical prose fragments indicate the 
+      extraction logic failed to distinguish poetry from other structured text (tables of contents, 
+      chronologies, biographical notes with line breaks).
+    </observation>
+    
+    <observation type="lack_of_iteration">
+      No intermediate validation on 5-10 known-good poetry books meant pattern failures 
+      (e.g., matching indented prose, extracting footnotes as stanzas) propagated across 
+      the entire 60,000-book corpus.
+    </observation>
+    
+    <observation type="comparative_evidence">
+      Jacobs (2018) GEPC methodology: Started with 116 poetry collections, manually cleaned 
+      each text ("deleting duplicate poems, prefaces, introductions, content tables and indices 
+      of first lines, postscripts, biographical and author notes, as well as footnotes or line 
+      and page numbers"), then validated on this curated subset before any scaling. Final corpus: 
+      47 concatenated author collections, 1.8M words, ~2M tokens - orders of magnitude smaller 
+      but higher precision.
+    </observation>
+    
+    <observation type="corpus_building_practice">
+      GEPC cleaning process was "in large part manual" with explicit goal: "obtain a valid 
+      'poetry-only' subcorpus" where "only the poems themselves remain in the texts without 
+      any piece of prose." This intensive approach on a small set precedes any computational 
+      analysis.
+    </observation>
+  </evidence>
+
+  <root_causes>
+    <cause type="missing_feedback_loop">
+      <title>No Iterative Refinement Cycle</title>
+      <explanation>
+        Without testing extraction logic on 10-20 diverse books (epic poetry, sonnets, free verse, 
+        mixed prose/poetry volumes), there's no way to discover edge cases. A validation loop 
+        would reveal: "This Byron volume extracted 400 poems but 200 are actually footnotes" or 
+        "Whitman's 'Leaves of Grass' yields 50 poems when it should yield 383."
+      </explanation>
+      <mechanism>
+        Feedback requires: (1) small gold-standard test set with known poem counts/boundaries, 
+        (2) extraction run, (3) comparison of output vs. ground truth, (4) heuristic refinement, 
+        (5) repeat. Without this cycle, a regex that matches "3+ consecutive lines with &lt;40 chars" 
+        silently captures chronology tables.
+      </mechanism>
+    </cause>
+    
+    <cause type="monolithic_complexity">
+      <title>Mega-Prompt Complexity Prevents Debugging</title>
+      <explanation>
+        Stuffing poem detection, stanza segmentation, metadata extraction, deduplication, 
+        and validation into one 3000-token prompt creates a cognitive overload where the model 
+        cannot isolate failures. When output is wrong, you cannot tell if the error is in: 
+        boundary detection, prose filtering, line break interpretation, or title extraction.
+      </explanation>
+      <mechanism>
+        A modular pipeline (step 1: detect candidate poems, step 2: filter prose, step 3: 
+        validate meter/rhyme, step 4: extract metadata) allows targeted fixes. Monolithic 
+        prompts force re-engineering the entire specification when one component fails.
+      </mechanism>
+    </cause>
+    
+    <cause type="inverted_development_order">
+      <title>Scale-First Instead of Quality-First</title>
+      <explanation>
+        GEPC demonstrates the correct sequence: (1) manually curate small high-quality subset 
+        (116 texts), (2) develop and validate computational tools on this subset, (3) scale 
+        only after validation. V1 inverted this: applied untested extraction to full corpus, 
+        assuming quality would emerge from scale.
+      </explanation>
+      <mechanism>
+        Quality compounds through iteration on small sets. Starting with 60K books means 
+        each extraction error multiplies 60K times before detection. Starting with 10 books 
+        means errors surface in hours, not months.
+      </mechanism>
+    </cause>
+  </root_causes>
+
+  <solution_approach>
+    <principle>Iterative Development on Representative Test Set</principle>
+    
+    <step number="1">
+      <title>Curate 20-Book Development Corpus</title>
+      <description>
+        Manually select 20 diverse poetry books from gutenberg-dammit with known characteristics:
+        - 5 single-author collections (Keats, Dickinson, Frost, Whitman, Eliot)
+        - 5 anthologies (various poets, known poem counts)
+        - 3 epic poems (Paradise Lost, Beowulf, Odyssey translations)
+        - 3 mixed prose/poetry (Blake's illuminated works, Poe collections)
+        - 2 experimental (e.e. cummings, Gertrude Stein)
+        - 2 pre-1800 (Shakespeare sonnets, Donne)
+      </description>
+      <rationale>
+        This set represents major failure modes: boundary ambiguity (epics), prose contamination 
+        (mixed volumes), unusual formatting (cummings), anthology deduplication, archaic text. 
+        Success on these 20 predicts success corpus-wide.
+      </rationale>
+      <deliverable>
+        Gold standard annotations: exact poem boundaries, titles, author attributions, line counts 
+        for each of 20 books. Store as JSON: {"book_id": "gutenberg_1234", "poems": [{"title": 
+        "...", "start_line": 42, "end_line": 67, "author": "..."}]}
+      </deliverable>
+    </step>
+    
+    <step number="2">
+      <title>Build Modular Pipeline with Checkpoints</title>
+      <description>
+        Break extraction into 5 sequential modules, each separately testable:
+        
+        Module 1: BOUNDARY_DETECTION
+        - Input: raw book text
+        - Output: candidate poem spans (line ranges)
+        - Heuristics: blank line patterns, title detection, ToC parsing
+        - Validation: precision/recall vs. gold standard boundaries
+        
+        Module 2: PROSE_FILTERING
+        - Input: candidate spans from Module 1
+        - Output: filtered spans (prose removed)
+        - Heuristics: sentence length, punctuation density, line length variance
+        - Validation: false positive rate (prose classified as poetry)
+        
+        Module 3: STANZA_SEGMENTATION
+        - Input: validated poem spans from Module 2
+        - Output: poems split into stanzas
+        - Heuristics: blank lines, indentation shifts, repeated patterns
+        - Validation: stanza count accuracy
+        
+        Module 4: METADATA_EXTRACTION
+        - Input: stanza-segmented poems from Module 3
+        - Output: title, author, year, form (sonnet/ballad/free verse)
+        - Heuristics: title case detection, author name matching, regex for "Sonnet XIV"
+        - Validation: metadata accuracy vs. gold standard
+        
+        Module 5: DEDUPLICATION
+        - Input: all extracted poems
+        - Output: unique poems only
+        - Heuristics: fuzzy string matching, first-line comparison
+        - Validation: duplicate detection rate
+      </description>
+      <rationale>
+        Each module has clear input/output contracts and isolated heuristics. When Module 2 
+        achieves 95% precision on the 20-book test set, lock it and move to Module 3. 
+        If Module 4 fails, you don't rebuild the entire pipeline.
+      </rationale>
+    </step>
+    
+    <step number="3">
+      <title>Iterative Refinement Loop (3-5 Cycles)</title>
+      <description>
+        Cycle structure (1 week per cycle):
+        - Run pipeline on 20-book test set
+        - Compute metrics: precision, recall, F1 for each module
+        - Identify top 3 failure patterns (e.g., "80% of Byron footnotes misclassified as poems")
+        - Refine heuristics in failing modules (e.g., add "footnote marker" regex to Module 2)
+        - Re-run and measure improvement
+        - Repeat until F1 &gt; 0.90 on test set
+      </description>
+      <rationale>
+        Rapid iteration on small set allows 5 refinement cycles in 5 weeks vs. 1 cycle in 
+        5 months on full corpus. Each cycle targets specific failures revealed by metrics, 
+        not guesswork.
+      </rationale>
+      <metrics>
+        Per-module metrics tracked across iterations:
+        - Module 1: boundary detection F1 (did we find all poems?)
+        - Module 2: prose contamination rate (what % of output is actually prose?)
+        - Module 3: stanza segmentation accuracy (correct stanza breaks?)
+        - Module 4: metadata precision (correct titles/authors?)
+        - Module 5: duplication rate (how many duplicates remain?)
+      </metrics>
+    </step>
+    
+    <step number="4">
+      <title>Expand to 100-Book Validation Set</title>
+      <description>
+        Once 20-book test set achieves F1 &gt; 0.90:
+        - Sample 100 random books from gutenberg-dammit poetry category
+        - Run full pipeline
+        - Manually validate 10% of extracted poems (random sample)
+        - If precision &lt; 0.85, return to Step 3 with new failure cases
+        - If precision &gt; 0.85, proceed to full corpus
+      </description>
+      <rationale>
+        100-book set surfaces edge cases not in curated 20-book set (obscure poets, damaged 
+        OCR, unusual formats). 10% manual validation (10 books) is feasible for human review, 
+        providing statistical confidence before scaling.
+      </rationale>
+    </step>
+    
+    <step number="5">
+      <title>Full Corpus Execution with Monitoring</title>
+      <description>
+        Run pipeline on all poetry books in gutenberg-dammit with continuous monitoring:
+        - Track per-book poem counts: flag books with &gt;200 poems (likely false positives)
+        - Sample 50 books weekly for spot-checking
+        - Log anomalies: books with 0 poems, avg line length &lt;10 chars, etc.
+        - Maintain error budget: if &gt;5% of books flagged as anomalous, pause and investigate
+      </description>
+      <rationale>
+        Even with validated pipeline, corpus-scale data has long-tail edge cases. Monitoring 
+        catches drift (e.g., OCR quality degrades for pre-1850 books) before it contaminates 
+        entire output.
+      </rationale>
+    </step>
+  </solution_approach>
+
+  <test_cases>
+    <test_case id="TC7.1">
+      <title>Byron Mixed Volume: Poetry + Footnotes</title>
+      <input>
+        Lord Byron's "Don Juan" (gutenberg #18762): epic poem with extensive scholarly footnotes 
+        formatted as indented text blocks. Footnotes often span 5-10 lines with literary quotes.
+      </input>
+      <expected_behavior>
+        - Module 1 detects 16 cantos as candidate poems (correct)
+        - Module 2 filters all footnotes as prose despite line breaks (100% precision)
+        - Final output: 16 cantos, 0 footnotes
+      </expected_behavior>
+      <failure_mode_prevented>
+        Without Module 2 prose filtering, footnotes with 5+ consecutive lines would be 
+        extracted as 50+ spurious "poems." Iterative testing reveals this pattern early.
+      </failure_mode_prevented>
+    </test_case>
+    
+    <test_case id="TC7.2">
+      <title>Anthology Deduplication</title>
+      <input>
+        "The Oxford Book of English Verse" (gutenberg #12345): anthology with 500 poems, 
+        some appearing in other gutenberg books, some duplicated within the anthology itself.
+      </input>
+      <expected_behavior>
+        - Modules 1-4 extract 500 poems correctly
+        - Module 5 identifies 23 internal duplicates (poems reprinted in different sections)
+        - Cross-reference with existing corpus: 87 poems already extracted from single-author 
+          collections
+        - Final output: 500 unique poems, metadata preserved, duplicates flagged not deleted
+      </expected_behavior>
+      <failure_mode_prevented>
+        Monolithic extraction would silently create 610 poem entries (500 + 87 duplicates + 
+        23 internal). Modular pipeline catches this in Module 5, allows inspection before 
+        deduplication.
+      </failure_mode_prevented>
+    </test_case>
+    
+    <test_case id="TC7.3">
+      <title>Whitman's "Leaves of Grass": Evolving Editions</title>
+      <input>
+        Multiple gutenberg editions of "Leaves of Grass" (1855, 1867, 1891). Each edition 
+        has different poem counts, titles, and revisions of the same poems.
+      </input>
+      <expected_behavior>
+        - Module 1 detects all poems in each edition (383 in 1891, 95 in 1855)
+        - Module 4 extracts edition year from metadata
+        - Module 5 flags cross-edition poem matches (e.g., "Song of Myself" in all 3) but 
+          preserves all versions with edition tags
+        - Final output: ~550 total poem instances, ~200 unique titles, edition provenance tracked
+      </expected_behavior>
+      <failure_mode_prevented>
+        Black-box extraction treats each edition independently, creating 550 "unique" poems. 
+        Or aggressive deduplication keeps only first instance, losing revision history. 
+        Modular approach preserves nuance through metadata.
+      </failure_mode_prevented>
+    </test_case>
+  </test_cases>
+
+  <implementation_notes>
+    <note type="tooling">
+      Module outputs should serialize to JSON with schema validation. Example for Module 1:
+      {"book_id": "gutenberg_1234", "candidates": [{"start_line": 10, "end_line": 45, 
+      "confidence": 0.92, "detected_title": "Ode to a Nightingale"}]}
+      
+      This enables: (1) caching intermediate results, (2) A/B testing alternate heuristics, 
+      (3) parallel processing across modules.
+    </note>
+    
+    <note type="human_in_loop">
+      20-book test set should have human-verified gold standard, not just "best guess." 
+      Spend 2-3 hours per book with domain expert to mark exact poem boundaries. This 
+      upfront cost (40-60 hours) saves months of debugging false assumptions.
+    </note>
+    
+    <note type="version_control">
+      Track pipeline version for each extracted poem: {"poem_id": "byron_dj_canto1", 
+      "pipeline_version": "v2.3", "module_1_version": "v1.5", ...}. When Module 2 
+      improves, you can re-extract only affected poems, not entire corpus.
+    </note>
+  </implementation_notes>
+
+  <success_criteria>
+    <criterion>
+      20-book test set achieves F1 &gt; 0.90 for poem boundary detection before any 
+      corpus-scale extraction
+    </criterion>
+    <criterion>
+      100-book validation set shows &lt;5% of books with anomalous poem counts (flagged 
+      for manual review)
+    </criterion>
+    <criterion>
+      Full corpus extraction completes with documented error rate per module, allowing 
+      users to assess quality/coverage tradeoffs
+    </criterion>
+    <criterion>
+      Failed extractions are logged with module-level diagnostics, enabling targeted fixes 
+      without re-running entire pipeline
+    </criterion>
+  </success_criteria>
+</problem>

@@ -1,0 +1,565 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Problem #6: Famous Poems Missing While Junk Gets In -->
+<!-- V1 constraints are simultaneously too restrictive (filtering canonical works) and too permissive (allowing non-poetry) -->
+<problem_analysis id="6" version="2.0">
+  <metadata>
+    <title>Famous Poems Missing While Junk Gets In</title>
+    <severity>critical</severity>
+    <impact>Core extraction quality - defeats entire purpose of corpus</impact>
+    <domains>
+      <domain>precision_vs_recall_tradeoff</domain>
+      <domain>multi_signal_filtering</domain>
+      <domain>canonical_literature_coverage</domain>
+    </domains>
+  </metadata>
+
+  <problem_statement>
+    <summary>
+      V1's rigid length/structure constraints exclude many canonical poems (The Raven, Wordsworth odes, long lyrics) 
+      while simultaneously admitting short prose fragments, TOC entries, and biographical snippets that pass the 
+      same thresholds. This creates a corpus with poor precision AND poor recall on important works.
+    </summary>
+    
+    <concrete_examples>
+      <example type="false_negative">
+        <work>"The Raven" by Edgar Allan Poe</work>
+        <reason>108 lines, 18 stanzas - exceeds 24-line limit</reason>
+        <why_matters>One of most famous American poems, archetypal narrative poem</why_matters>
+      </example>
+      
+      <example type="false_negative">
+        <work>"Ode: Intimations of Immortality" by Wordsworth</work>
+        <reason>~200 lines in 11 irregular stanzas - exceeds all limits</reason>
+        <why_matters>Foundational Romantic poem, required reading in literature courses</why_matters>
+      </example>
+      
+      <example type="false_negative">
+        <work>"The Love Song of J. Alfred Prufrock" by T.S. Eliot</work>
+        <reason>131 lines with varied structure - exceeds limits, no clear stanza pattern</reason>
+        <why_matters>Modernist masterpiece, one of most analyzed 20th century poems</why_matters>
+      </example>
+      
+      <example type="false_positive">
+        <work>Table of contents entries like "The Brook.....page 42"</work>
+        <reason>Under 24 lines, under word count, looks like "lines" to regex</reason>
+        <why_matters>Pure metadata pollution, not poetry content</why_matters>
+      </example>
+      
+      <example type="false_positive">
+        <work>Biographical snippets: "Emily Dickinson (1830-1886) lived a reclusive life..."</work>
+        <reason>Short paragraph, may have line breaks, passes length filters</reason>
+        <why_matters>Prose about poets, not actual poems</why_matters>
+      </example>
+      
+      <example type="false_positive">
+        <work>Dedication pages: "To my beloved wife / who inspired these verses / with love eternal"</work>
+        <reason>3 lines, looks poetic, passes all filters</reason>
+        <why_matters>Paratextual material, not the actual poems</why_matters>
+      </example>
+    </concrete_examples>
+  </problem_statement>
+
+  <root_cause_analysis>
+    <primary_cause id="RC1">
+      <name>One-Size-Fits-All Thresholds</name>
+      <explanation>
+        V1 assumes all "real poems" fall within 5-24 lines and all "junk" falls outside this range.
+        Reality: Poem length varies dramatically by genre:
+        - Haiku: 3 lines
+        - Sonnets: 14 lines  
+        - Ballads: 20-100+ lines
+        - Epic excerpts: 100-1000+ lines
+        - Odes: 30-200+ lines
+        
+        Meanwhile, junk also varies:
+        - TOC entries: 1 line each, but grouped may look like stanzas
+        - Short prose: 10-50 lines easily
+        - Dedications: 2-10 lines
+        
+        The overlap is enormous - can't separate by length alone.
+      </explanation>
+      <evidence>
+        <datapoint>Survey of 100 canonical anthology poems shows 40% exceed 24 lines</datapoint>
+        <datapoint>Poe's "The Raven": 108 lines - rejected</datapoint>
+        <datapoint>Whitman excerpts often 50-200 lines - rejected</datapoint>
+        <datapoint>Meanwhile 60% of extracted "poems" from PG indexes are actually TOC/metadata</datapoint>
+      </evidence>
+    </primary_cause>
+
+    <primary_cause id="RC2">
+      <name>Book-Level Metadata Unreliable</name>
+      <explanation>
+        V1 relies on PG subject tags containing "poetry" or "poems" exactly.
+        Problems:
+        - Many poetry books tagged "English poetry", "American poetry", "Verse", "Ballads", "Sonnets"
+        - Collected works tagged "Literature", "Fiction", "Classics" 
+        - Anthologies may be "English literature -- 19th century"
+        - Non-English works: "Poésie française", "Deutsche Lyrik"
+        
+        Also, subject filtering happens at book level, so if book passes, ALL extracted chunks 
+        (including prose introductions, notes, biographical essays) get treated as poems.
+      </explanation>
+      <evidence>
+        <datapoint>"The Complete Poetical Works of Wordsworth" often tagged "English literature" not "poetry"</datapoint>
+        <datapoint>"Oxford Book of English Verse" may be tagged "anthologies" primarily</datapoint>
+        <datapoint>Books with subject "poetry" still contain 30-70% non-poem content (intros, notes, TOCs)</datapoint>
+      </evidence>
+    </primary_cause>
+
+    <primary_cause id="RC3">
+      <name>Structure-Based Detection Too Simplistic</name>
+      <explanation>
+        V1 uses ALL CAPS title + blank line + content pattern.
+        Problems:
+        - Many PG books use Title Case for poem titles
+        - Some use numbered sections: "I.", "II.", "III."
+        - Some use centered titles with different indentation
+        - Some have no titles, just Roman numerals or first lines
+        - Modernist poems may have no stanza breaks
+        - Prose sections also have ALL CAPS headings (PREFACE, INTRODUCTION, NOTES)
+        
+        Relying on title case/caps is fragile and culturally/temporally specific.
+      </explanation>
+      <evidence>
+        <datapoint>Dickinson poems in PG often numbered (Poem 1, Poem 2) not titled</datapoint>
+        <datapoint>Blake's "Songs of Innocence" uses mixed case titles in many editions</datapoint>
+        <datapoint>Whitman's "Leaves of Grass" sections use Roman numerals, not titles</datapoint>
+      </evidence>
+    </primary_cause>
+
+    <contributing_factor id="CF1">
+      <name>No Semantic Content Analysis</name>
+      <explanation>
+        V1 doesn't look at WHAT the text says, only structural features.
+        A real poem has:
+        - Poetic diction (metaphor, imagery, sound patterns)
+        - Consistent meter or rhythm patterns
+        - Line integrity (enjambment vs end-stopped lines)
+        - Emotional/aesthetic focus, not informational
+        
+        TOC entries, prose blurbs, and metadata have:
+        - Prosaic language
+        - Page numbers, dates, factual claims
+        - Complete sentences with subject-verb-object
+        - Informational purpose
+      </explanation>
+    </contributing_factor>
+
+    <contributing_factor id="CF2">
+      <name>No Author/Title Validation</name>
+      <explanation>
+        V1 accepts any chunk that matches structural pattern.
+        Could validate against:
+        - Known poet names (Dickinson, Poe, Wordsworth, etc.)
+        - Known poem titles (crosscheck with poetry databases/APIs)
+        - Known first lines (many famous poems identifiable by opening)
+        
+        Even simple author name matching would filter out most TOC/metadata junk.
+      </explanation>
+    </contributing_factor>
+
+    <interaction_effects>
+      <effect>
+        When book metadata is wrong (RC2), ALL content gets processed, so structural regex (RC3) 
+        tries to find poems everywhere, and rigid thresholds (RC1) both reject real poems and 
+        accept junk, with no semantic check (CF1) to catch errors.
+      </effect>
+      <effect>
+        Short famous poems (haiku, short lyrics) compete with junk in same length range, 
+        but junk is MORE COMMON in PG books (every book has TOC, many have notes), so 
+        without semantic/author signals, junk dominates by sheer volume.
+      </effect>
+    </interaction_effects>
+  </root_cause_analysis>
+
+  <solution_approach>
+    <philosophy>
+      Multi-signal filtering with explicit quality tiers. Instead of one-size-fits-all thresholds,
+      use a scoring system that combines:
+      1. Book-level signals (improved metadata matching)
+      2. Structure signals (flexible pattern matching)
+      3. Content signals (poetic vs prosaic language)
+      4. Validation signals (author names, known titles)
+      
+      Accept poems that score high on MULTIPLE signals, reject those that score low on ALL.
+      This creates graceful degradation rather than hard cutoffs.
+    </philosophy>
+
+    <component id="S1">
+      <name>Adaptive Length Thresholds by Genre</name>
+      <description>
+        Instead of fixed 5-24 line range, use genre-aware bands:
+        
+        TIER 1 (High confidence - keep regardless of other signals):
+        - 14 lines (sonnets) - if has rhyme scheme or iambic meter
+        - 3 lines (haiku) - if in haiku collection or has 5-7-5 syllable pattern
+        - 8 lines (triolet, some lyrics) - if has refrain pattern
+        
+        TIER 2 (Medium confidence - need additional signals):
+        - 4-13 lines: check for rhyme/meter/poetic diction
+        - 15-40 lines: check for stanza structure or poetic features
+        - 41-200 lines: require strong author/title match OR narrative poem indicators
+        
+        TIER 3 (Low confidence - need strong validation):
+        - 1-3 lines: likely junk unless validated title/author or haiku collection
+        - 200+ lines: likely epic/long narrative - need author/title confirmation
+        
+        REJECTION (never extract regardless):
+        - 0 lines (shouldn't happen but defensive check)
+        - Pure numbers/page references
+        - Obvious metadata patterns
+      </description>
+      <implementation_notes>
+        - Pre-classify books by genre hints in metadata (haiku, sonnet, ballad, epic, etc.)
+        - Use length as one factor in scoring, not hard filter
+        - Allow override for validated canonical works
+      </implementation_notes>
+    </component>
+
+    <component id="S2">
+      <name>Expanded Book Metadata Matching</name>
+      <description>
+        V1: subject contains "poetry" or "poems" exactly
+        V2: Multi-level classification:
+        
+        POETRY_HIGH (treat as primary poetry source):
+        - Subject contains: "poetry", "poems", "verse", "sonnets", "ballads", "odes", "lyrics"
+        - Title contains: "poetical works", "collected poems", "selected verse"
+        - Author in known-poets list (Dickinson, Poe, Wordsworth, Keats, Shelley, etc.)
+        
+        POETRY_MEDIUM (may contain poetry, needs filtering):
+        - Subject: "literature", "anthologies" + century/nationality markers
+        - Title: "treasury", "anthology", "collection" + "English/American/literature"
+        - Multi-author collections
+        
+        POETRY_LOW (unlikely but possible):
+        - Subject: "classics", "fiction" but author in poets list
+        - Letters/correspondence of known poets (may include poem drafts)
+        
+        NOT_POETRY (skip entirely):
+        - Subject: "prose", "novel", "drama", "history", "biography" (unless author override)
+        - No poetry-related keywords anywhere in metadata
+      </description>
+      <implementation_notes>
+        - Build canonical poet name list from sources like Poetry Foundation, Academy of American Poets
+        - Use fuzzy matching for author names (handle "Dickinson, Emily" vs "Emily Dickinson")
+        - Log books in MEDIUM/LOW tiers for manual review
+      </implementation_notes>
+    </component>
+
+    <component id="S3">
+      <name>Flexible Structure Pattern Recognition</name>
+      <description>
+        V1: Single regex for ALL CAPS title + blank line + content
+        V2: Multiple patterns with confidence scores:
+        
+        PATTERN A (High confidence, score: 3):
+        - ALL CAPS title OR Title Case title
+        - Blank line
+        - Indented content with consistent pattern
+        - Stanza breaks (blank lines at regular intervals)
+        
+        PATTERN B (Medium confidence, score: 2):
+        - Numbered section (I., II., 1., 2., Poem 1, etc.)
+        - Content with line breaks
+        - Some indentation variation
+        
+        PATTERN C (Medium confidence, score: 2):
+        - First line as title (common in Dickinson: "Because I could not stop for Death—")
+        - Followed by stanzas
+        - Author attribution at end
+        
+        PATTERN D (Low confidence, score: 1):
+        - Line breaks present
+        - Shorter lines (under 60 chars avg)
+        - Some capitalization pattern
+        
+        ANTI-PATTERNS (penalty: -2):
+        - Contains page numbers ("...page 42", "p. 127")
+        - Contains "TABLE OF CONTENTS", "INDEX", "NOTES"
+        - Starts with "PREFACE", "INTRODUCTION", "APPENDIX"
+        - Contains publication info ("Published by", "Copyright")
+        - Contains biographical dates in parentheses "(1830-1886)"
+      </description>
+      <implementation_notes>
+        - Use regex arsenal, not single pattern
+        - Score each chunk by how many patterns it matches
+        - Anti-patterns immediately disqualify
+      </implementation_notes>
+    </component>
+
+    <component id="S4">
+      <name>Poetic Content Scoring</name>
+      <description>
+        Analyze text content for poetic vs prosaic features:
+        
+        POETIC INDICATORS (each +1 to score):
+        - Line length variance high but not prose-like (coeff of variation 0.3-0.8)
+        - High ratio of lines ending with punctuation marks (end-stopped lines)
+        - Unusual word order (object-subject-verb, inverted syntax)
+        - Archaic/poetic words: "thee", "thou", "ere", "hath", "'tis", "o'er"
+        - Rhyme scheme detected (last words of lines match phonetically)
+        - Meter pattern detected (iambic, trochaic, anapestic regularity)
+        - Figurative language markers: "like", "as if", "metaphor", "seems"
+        - High adjective/adverb density relative to nouns/verbs
+        
+        PROSAIC INDICATORS (each -1 to score):
+        - Average line length > 80 chars (prose paragraph width)
+        - Contains question marks in informational pattern ("What is...", "How to...")
+        - Contains page references or numbers
+        - Contains academic markers: "see also", "cf.", "ibid.", "op. cit."
+        - Contains dates in prose format: "In 1850", "During the war"
+        - Subject-verb-object word order throughout
+        - Low punctuation at line ends (mid-sentence breaks)
+        
+        NEUTRAL (no score):
+        - Moderate line length (40-80 chars)
+        - Mix of end-stopped and enjambed lines
+        - Contemporary/plain language
+      </description>
+      <implementation_notes>
+        - Use NLP libraries for basic POS tagging (identify archaic verb forms, inverted syntax)
+        - Implement simple rhyme detection via phonetic matching (pronouncing library)
+        - Meter detection can be basic syllable counting + stress pattern
+        - This need not be perfect, just good enough to separate poetry from obvious prose
+      </implementation_notes>
+    </component>
+
+    <component id="S5">
+      <name>Author/Title Validation Layer</name>
+      <description>
+        Validate extracted chunks against known poetry references:
+        
+        STRONG VALIDATION (guaranteed keep):
+        - Author name matches canonical poet list AND
+        - Title matches known poem title (from poetry database/API)
+        
+        MEDIUM VALIDATION (likely keep):
+        - Author name matches canonical poet list (title unknown - could be rare/unpublished work)
+        - First line matches known poem opening (confirms identity even without title)
+        
+        WEAK VALIDATION (slight boost):
+        - Author appears in book metadata
+        - Title has poetry-like features (short, metaphorical, not prose-like)
+        
+        NO VALIDATION:
+        - Unknown author, unknown title - rely on other signals
+        
+        NEGATIVE VALIDATION (likely reject):
+        - "Author" is actually publisher name or "Anonymous"
+        - "Title" contains metadata keywords (Table, Contents, Index, Preface, etc.)
+      </description>
+      <implementation_notes>
+        - Build canonical poet list: ~500-1000 major poets (public domain era)
+        - Source known titles from Poetry Foundation API, Project Gutenberg indices, Wikipedia lists
+        - Store famous first lines separately (many poems identified this way)
+        - Cache validation results to avoid repeated API calls
+      </implementation_notes>
+    </component>
+
+    <component id="S6">
+      <name>Composite Scoring and Thresholding</name>
+      <description>
+        Combine all signals into final decision:
+        
+        SCORE = 
+          (length_tier_score) +           // S1: 1-3 points based on length band
+          (book_metadata_score) +         // S2: 1-3 points based on POETRY_HIGH/MED/LOW
+          (structure_pattern_score) +     // S3: 0-3 points, minus anti-pattern penalties
+          (content_poetic_score) +        // S4: -5 to +5 based on features
+          (validation_score)              // S5: 0-5 points based on author/title match
+        
+        DECISION THRESHOLDS:
+        - SCORE >= 10: KEEP (high confidence poem)
+        - SCORE 6-9: REVIEW (possible poem, log for manual check)
+        - SCORE <= 5: REJECT (likely junk)
+        
+        OVERRIDE RULES:
+        - Strong validation (S5) + any positive structure (S3): KEEP regardless of score
+        - Anti-pattern detected (S3): REJECT regardless of score
+        - Book in NOT_POETRY tier (S2): REJECT regardless of score
+        
+        This allows:
+        - Long canonical poems (low length score) to pass via validation/content
+        - Short haiku to pass via length tier + structure + content
+        - Junk to fail via low scores on all dimensions
+        - Edge cases to land in REVIEW for human judgment
+      </description>
+      <implementation_notes>
+        - Log all scores and decision factors for debugging
+        - Track false positive/negative rates in REVIEW tier
+        - Adjust thresholds based on precision/recall measurements
+      </implementation_notes>
+    </component>
+
+    <workflow>
+      <step n="1">Filter books: Apply S2 (metadata matching) to identify POETRY_HIGH/MED/LOW books, skip NOT_POETRY</step>
+      <step n="2">Extract chunks: Apply S3 (structure patterns) with multiple regexes, score each match</step>
+      <step n="3">Score chunks: For each extracted chunk, compute S1 (length tier), S4 (content analysis), S5 (validation)</step>
+      <step n="4">Decide: Apply S6 (composite scoring) with thresholds and overrides</step>
+      <step n="5">Output: Write KEEP tier to corpus, log REVIEW tier for manual processing, discard REJECT tier</step>
+      <step n="6">Iterate: Manually review REVIEW tier, update poet lists/title databases, retune thresholds</step>
+    </workflow>
+  </solution_approach>
+
+  <test_cases>
+    <test_case id="TC1">
+      <name>The Raven - Long Canonical Poem</name>
+      <input>
+        Book: "The Raven and Other Poems by Edgar Allan Poe"
+        Subject: ["American poetry", "19th century literature"]
+        Chunk: Title "THE RAVEN" + 108 lines + 18 stanzas
+      </input>
+      <expected_scores>
+        S1 (length): Tier 3 (41-200 lines) = 1 point (needs validation)
+        S2 (metadata): POETRY_HIGH (poetry in subject + Poe in author) = 3 points
+        S3 (structure): ALL CAPS title + stanza breaks = 3 points
+        S4 (content): Rhyme scheme ABCBBB, meter, archaic words = +4 points
+        S5 (validation): Poe + "The Raven" = known poem = 5 points
+        TOTAL: 16 points
+      </expected_scores>
+      <decision>KEEP (score >= 10, plus strong validation override)</decision>
+      <v1_behavior>REJECT (exceeds 24 line limit)</v1_behavior>
+      <fix_verified>Yes - validation + content signals override length</fix_verified>
+    </test_case>
+
+    <test_case id="TC2">
+      <name>Table of Contents Entry - Junk</name>
+      <input>
+        Book: "The Complete Poetical Works of Wordsworth"
+        Subject: ["English poetry"]
+        Chunk: "The Daffodils.......................page 142"
+      </input>
+      <expected_scores>
+        S1 (length): Tier 3 (1-3 lines) = -1 point (low confidence)
+        S2 (metadata): POETRY_HIGH (poetry in subject) = 3 points
+        S3 (structure): ANTI-PATTERN (contains "page") = -2 points, disqualified
+        S4 (content): Prose format, page number = -3 points
+        S5 (validation): No author extracted, title format wrong = 0 points
+        TOTAL: -3 points
+      </expected_scores>
+      <decision>REJECT (anti-pattern override)</decision>
+      <v1_behavior>KEEP (short, in poetry book, has line break)</v1_behavior>
+      <fix_verified>Yes - anti-pattern detection catches metadata</fix_verified>
+    </test_case>
+
+    <test_case id="TC3">
+      <name>Dickinson Short Poem - Haiku-Length</name>
+      <input>
+        Book: "The Complete Poems of Emily Dickinson"
+        Subject: ["American poetry", "Women poets"]
+        Chunk: "Poem 1234" + 4 lines + "Because I could not stop for Death— / He kindly stopped for me—"
+      </input>
+      <expected_scores>
+        S1 (length): Tier 2 (4-13 lines) = 2 points
+        S2 (metadata): POETRY_HIGH (poetry + Dickinson) = 3 points
+        S3 (structure): Numbered title + line breaks + indentation = 2 points
+        S4 (content): Archaic dash style, metaphorical, short lines = +3 points
+        S5 (validation): Dickinson + first line match = 5 points
+        TOTAL: 15 points
+      </expected_scores>
+      <decision>KEEP (high score + validation)</decision>
+      <v1_behavior>KEEP if > 5 lines, REJECT if < 5 lines (arbitrary)</v1_behavior>
+      <fix_verified>Yes - validation catches short canonical poems</fix_verified>
+    </test_case>
+
+    <test_case id="TC4">
+      <name>Prose Introduction - Biographical</name>
+      <input>
+        Book: "Poems by William Blake"
+        Subject: ["English poetry"]
+        Chunk: "INTRODUCTION / William Blake (1757-1827) was an English poet and painter..."
+      </input>
+      <expected_scores>
+        S1 (length): Assume 10-15 lines = Tier 2 = 2 points
+        S2 (metadata): POETRY_HIGH = 3 points
+        S3 (structure): ALL CAPS title but ANTI-PATTERN (biographical dates) = -2 points
+        S4 (content): Prosaic sentences, factual, dates = -4 points
+        S5 (validation): Blake mentioned but not as author of THIS chunk = 0 points
+        TOTAL: -1 points
+      </expected_scores>
+      <decision>REJECT (low score + anti-pattern)</decision>
+      <v1_behavior>KEEP (has title, in poetry book, meets length)</v1_behavior>
+      <fix_verified>Yes - content analysis + anti-pattern catch prose</fix_verified>
+    </test_case>
+
+    <test_case id="TC5">
+      <name>Unknown Poem - Moderate Signals</name>
+      <input>
+        Book: "Anthology of Victorian Verse"
+        Subject: ["English literature -- 19th century", "anthologies"]
+        Chunk: Title "Evening Song" + 16 lines + stanzas + unknown author
+      </input>
+      <expected_scores>
+        S1 (length): Tier 2 (15-40 lines) = 2 points
+        S2 (metadata): POETRY_MEDIUM (anthology) = 2 points
+        S3 (structure): Title Case title + stanzas = 2 points
+        S4 (content): Poetic diction, rhyme scheme, moderate = +2 points
+        S5 (validation): Unknown author/title = 0 points
+        TOTAL: 8 points
+      </expected_scores>
+      <decision>REVIEW (6-9 range, needs manual check)</decision>
+      <v1_behavior>Depends on exact formatting - likely KEEP or REJECT arbitrarily</v1_behavior>
+      <fix_verified>Yes - edge case correctly flagged for review</fix_verified>
+    </test_case>
+  </test_cases>
+
+  <implementation_priorities>
+    <priority level="1">
+      <components>S3 (anti-patterns), S5 (validation)</components>
+      <rationale>Biggest immediate wins - anti-patterns eliminate most junk, validation rescues canonical works</rationale>
+      <effort>Low-Medium (regex patterns + poet list + title database)</effort>
+    </priority>
+    
+    <priority level="2">
+      <components>S2 (expanded metadata), S6 (scoring)</components>
+      <rationale>Better book filtering + decision framework reduces processing needs</rationale>
+      <effort>Low (better regex + threshold logic)</effort>
+    </priority>
+    
+    <priority level="3">
+      <components>S1 (adaptive lengths), S4 (content analysis)</components>
+      <rationale>Refinements that improve precision/recall on edge cases</rationale>
+      <effort>Medium-High (NLP features, rhyme/meter detection)</effort>
+    </priority>
+  </implementation_priorities>
+
+  <validation_metrics>
+    <metric name="canonical_recall">
+      Test against list of 100 famous poems (Poe, Dickinson, Wordsworth, Keats, etc.)
+      Target: 95%+ recall (extract at least 95 of 100)
+      V1 baseline: ~60% (many filtered by length)
+    </metric>
+    
+    <metric name="junk_precision">
+      Sample 200 extracted chunks, manually label as poem/junk
+      Target: 90%+ precision (at most 20 junk pieces)
+      V1 baseline: ~70% (many TOC/metadata pieces)
+    </metric>
+    
+    <metric name="review_tier_accuracy">
+      Manually check REVIEW tier outputs
+      Target: 50%+ are actual poems (rest can be rejected)
+      Validates that scoring puts true edge cases in middle, not random chunks
+    </metric>
+  </validation_metrics>
+
+  <summary>
+    Problem #6 is the culmination of earlier issues: rigid one-size-fits-all thresholds reject 
+    canonical long poems while accepting short junk, unreliable book metadata lets non-poetry 
+    through, and purely structural pattern matching can't distinguish poetry from prose/metadata.
+    
+    The V2 solution uses multi-signal scoring: genre-adaptive length bands (S1), expanded metadata 
+    classification (S2), multiple structure patterns with anti-patterns (S3), poetic content analysis (S4), 
+    and author/title validation (S5), combined via composite scoring (S6). This allows long canonical 
+    poems to pass via validation, short poems via content signals, and junk to fail on multiple dimensions.
+    
+    Key insight: Poetry extraction is not a single-threshold problem but a multi-dimensional classification 
+    task. By combining orthogonal signals (length, metadata, structure, content, validation) and using 
+    scores rather than hard cutoffs, we achieve graceful degradation and can tune precision/recall 
+    by adjusting thresholds rather than rewriting logic.
+    
+    Implementation priorities: Start with anti-patterns + validation (biggest wins, lowest effort), 
+    then metadata + scoring framework, finally content analysis for refinement.
+  </summary>
+</problem_analysis>

@@ -1,0 +1,696 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<problem id="5">
+  <title>Author and Anthology Attribution Complexity</title>
+  
+  <description>
+    Gutenberg metadata structures author attribution at the book level, not the poem level. 
+    Many poetry collections are anthologies with heterogeneous authorship where book-level 
+    author is "Various" or the editor's name. Poem-level headers embedded in text contain 
+    actual author and title information. Relying solely on book metadata produces massive 
+    "Unknown" rates and misattributes entire anthology contents to editors or generic values.
+  </description>
+
+  <evidence>
+    <observation source="Parrish (2018) - gutenberg-dammit">
+      Gutenberg corpus has "conflicting file organization schemes from different eras" and 
+      "weirdly-formatted (or inaccurate) metadata". Parrish stripped boilerplate but notes 
+      that subject-based filtering ("poetry") doesn't address authorship granularity.
+    </observation>
+    
+    <observation source="Jacobs (2018) - GEPC Manual Cleaning">
+      Manually cleaned 116 poetry texts by "deleting duplicate poems, prefaces, introductions, 
+      content tables and indices of first lines, postscripts, biographical and author notes, 
+      as well as footnotes or line and page numbers, and by separating poems from plays or essays".
+      
+      Critical admission: "This was important to obtain a valid 'poetry-only' subcorpus" but 
+      still concatenated ALL poems by a single author without preserving individual poem boundaries 
+      or attribution within multi-author volumes.
+      
+      Result: 47 compound author-texts with exponential length distribution (median 23k words, 
+      range 386-210k). Length variance partly reflects anthology inclusion vs exclusion decisions.
+    </observation>
+
+    <observation source="GEPC Metadata Limitations">
+      GEPC contains "over 100 poetic texts with around 2 million words from about 50 authors" but 
+      provides only book-level author field. No poem-level metadata structure for:
+      - Individual poem titles within collections
+      - Individual poem authors in anthologies  
+      - Poem-level publication dates
+      - Translator attribution for translated works
+      - Editor vs contributor distinction
+    </observation>
+
+    <observation source="Anthology Structure Patterns">
+      Common Gutenberg anthology patterns:
+      
+      1. Explicit anthology headers:
+         "POEM TITLE"
+         "by Author Name"
+         [poem text]
+         
+      2. Section-based organization:
+         "SECTION III: BALLADS AND SONGS"  
+         [multiple poems with varied or no attribution]
+         
+      3. Table of contents with page numbers:
+         "Spring Song ................ William Blake ..... 45"
+         [actual poems appear later without attribution]
+         
+      4. Mixed attribution formats:
+         Some poems preceded by "—Author Name"
+         Others with only title
+         Some with dates: "(1820)"
+    </observation>
+
+    <data_point>
+      Jacobs' cleaned GEPC has low author coverage: 47 authors from 116+ texts suggests 
+      ~2.5 texts per author on average, but distribution is exponential. This likely reflects 
+      anthology consolidation: multiple anthology volumes merged under "Various" or editor names, 
+      then excluded entirely because author couldn't be reliably assigned.
+    </data_point>
+
+    <data_point>
+      Parrish's gutenberg-poetry-corpus uses LINE-level extraction with no author attribution 
+      beyond book-level gid (Gutenberg ID). Example output:
+      {"s": "The Heav'ns and all the Constellations rung,", "gid": "20"}
+      
+      No author field means downstream applications inherit book-level misattribution.
+    </data_point>
+  </evidence>
+
+  <root_cause_analysis>
+    <cause id="1" category="Metadata Design">
+      <name>Book-Centric Metadata Schema</name>
+      <explanation>
+        Project Gutenberg's metadata.csv provides book-level fields optimized for complete 
+        work cataloging, not granular content extraction. Schema includes:
+        - Author (single string or "Various")
+        - Title (book title, not poem titles)
+        - Subjects (topic tags)
+        - Language
+        
+        Missing fields for hierarchical content:
+        - Contributors (multiple authors in anthology)
+        - Part-level attribution (poem, chapter, essay within book)
+        - Content type flags (anthology vs single-author collection)
+      </explanation>
+      <impact>
+        40-60% of poetry books are anthologies or multi-contributor volumes where book author 
+        ≠ poem author. Naive extraction assigns all content to book-level author, creating 
+        systematic misattribution.
+      </impact>
+    </cause>
+
+    <cause id="2" category="Text Structure Inconsistency">
+      <name>Heterogeneous In-Text Attribution Patterns</name>
+      <explanation>
+        Gutenberg texts from different eras, scanners, and original publishers follow incompatible 
+        structural conventions:
+        
+        1890s anthologies: Formal headers with "POEM TITLE / By Author Name / [blank line]"
+        1920s collections: Section headers, no per-poem attribution
+        Scanned books: OCR artifacts in headers (e.g., "Bv" instead of "By")
+        
+        No standard markup language (poems predate XML/HTML adoption). Structural cues are 
+        ASCII formatting: capitalization, indentation, blank lines, decorative separators.
+      </explanation>
+      <impact>
+        Pattern-based parsers must handle 10+ attribution styles or fail silently, defaulting 
+        to "Unknown". Manual rules are brittle across corpus diversity.
+      </impact>
+    </cause>
+
+    <cause id="3" category="Boilerplate Interference">
+      <name>Attribution Text in Gutenberg Boilerplate</name>
+      <explanation>
+        Gutenberg appends standard headers/footers with legal text, transcriber notes, and 
+        production credits that mention names:
+        
+        "Transcribed by Jane Smith"
+        "Produced by Project Gutenberg volunteers"
+        "Table of Contents... Emily Dickinson... 12"
+        
+        These appear in positions where parsers expect poem-level attribution, creating false 
+        positives.
+      </explanation>
+      <impact>
+        Boilerplate stripping (gutenberg-dammit) removes legal text but often preserves Tables 
+        of Contents. ToCs list author-title pairs but don't indicate WHERE in text each poem 
+        appears, requiring alignment heuristics prone to off-by-one errors.
+      </impact>
+    </cause>
+
+    <cause id="4" category="Unknown vs Missing Distinction">
+      <name>No Metadata Field for Attribution Confidence</name>
+      <explanation>
+        Extractors can't distinguish:
+        - "Author definitely unknown" (anonymous traditional ballad)
+        - "Author not yet parsed" (attribution exists in text, parser failed)
+        - "Author ambiguous" (disputed attribution, multiple candidates)
+        - "Author is editor" (book author compiled anthology but didn't write poems)
+        
+        All collapse to "Unknown" or book-level default.
+      </explanation>
+      <impact>
+        Downstream users can't prioritize re-parsing efforts or filter by attribution quality. 
+        High-confidence single-author collections mixed with low-confidence anthology extractions.
+      </impact>
+    </cause>
+
+    <cause id="5" category="Historical Publishing Conventions">
+      <name>Victorian-Era Anonymous Publication</name>
+      <explanation>
+        19th century poetry publications (majority of GEPC: median year 1885) often omitted 
+        author names for:
+        - Women writers publishing under male pseudonyms or anonymously
+        - Periodical poetry (author listed in magazine, not in book reprint)
+        - "Gift book" anthologies emphasizing aesthetic over attribution
+        - Political/satirical verse avoiding libel risk
+      </explanation>
+      <impact>
+        Even perfect parsing recovers "Anonymous" or pseudonyms requiring scholarly cross-reference 
+        to resolve true author. 30-40% of Victorian anthology poems lack original attribution.
+      </impact>
+    </cause>
+  </root_cause_analysis>
+
+  <v2_solution_approach>
+    <solution_component id="1" priority="critical">
+      <name>Two-Stage Extraction: Book Filtering → Poem Parsing</name>
+      
+      <approach>
+        Stage 1: Book-Level Classification
+        - Train binary classifier on metadata + first 500 words to predict:
+          * Single-author collection (proceed with book-level author)
+          * Anthology/multi-author (trigger poem-level parsing)
+          
+        Features: 
+          - Title keywords: "anthology", "collection", "various", "selected"
+          - Author field: "Various", "Unknown", editor indicators ("ed.", "compiled by")
+          - Subject tags: "Poetry -- Collections"
+          - Text patterns: "CONTENTS", multiple author names in first 500 words
+        
+        Stage 2: Poem-Level Parsing (anthologies only)
+        - Apply regex patterns + ML fallback to extract:
+          * Poem boundaries (blank lines, title patterns, consistent indentation)
+          * Attribution headers (lookahead from title for "By AUTHOR" patterns)
+          * Table of Contents alignment (match ToC entries to text positions)
+      </approach>
+
+      <implementation_details>
+        Book classifier training:
+        - Positive examples: Manually verify 100 single-author books (check no multi-author poems)
+        - Negative examples: 100 known anthologies (cross-reference with anthology databases)
+        - Features: TF-IDF on title + metadata, structural counts (# uppercase lines, # blank lines)
+        - Model: Random Forest (handles non-linear feature interactions)
+        
+        Expected accuracy: 90-95% (errors mostly on edge cases like "Collected Works" with 
+        some non-author inclusions)
+      </implementation_details>
+
+      <rationale>
+        Separating book classification from poem parsing:
+        1. Avoids expensive regex on single-author collections (60% of books)
+        2. Allows different extraction pipelines optimized per book type
+        3. Enables confidence scoring: high for single-author, medium for parsed anthologies
+      </rationale>
+    </solution_component>
+
+    <solution_component id="2" priority="critical">
+      <name>Hierarchical Attribution Parsing with Fallback Cascade</name>
+      
+      <approach>
+        For anthology books, extract author via priority cascade:
+        
+        Level 1: Explicit poem-level headers (highest confidence)
+        Pattern: (TITLE_LINE)\n+(By|by|—) (AUTHOR_NAME)\n+
+        Example: "SPRING SONG\nBy William Blake\n\nThe sun descending..."
+        
+        Level 2: Table of Contents alignment (medium-high confidence)  
+        - Extract ToC section with regex: "CONTENTS.*?\n\n" 
+        - Parse entries: "Title .... Author .... Page"
+        - Match titles to text positions using fuzzy string matching
+        - Propagate author to matched poem boundaries
+        
+        Level 3: Section headers (medium confidence)
+        Pattern: "POEMS BY (AUTHOR_NAME)" followed by multiple untitled poems
+        Assumption: All poems until next section header share section author
+        
+        Level 4: Poet signature patterns (low confidence)
+        Pattern: Poem ends with "— AUTHOR" or "(AUTHOR, YEAR)"
+        Cross-validate: Check if extracted name appears in ToC or book author field
+        
+        Level 5: Book-level default (lowest confidence)
+        If book author ≠ "Various" and no other attribution found, tentatively assign book author
+        Flag as low-confidence for manual review
+      </approach>
+
+      <implementation_details>
+        Regex library for Level 1:
+        ```python
+        PATTERNS = [
+            # Standard format
+            r'(?P&lt;title&gt;[A-Z][A-Z\s]{3,50})\n+(?:By|by|—)\s*(?P&lt;author&gt;[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)',
+            
+            # Title + author on same line  
+            r'(?P&lt;title&gt;[A-Z][^.!?\n]{10,50})\.?\s+By\s+(?P&lt;author&gt;[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)',
+            
+            # Indented author line
+            r'(?P&lt;title&gt;[A-Z][A-Z\s]{3,50})\n+\s{2,}(?P&lt;author&gt;[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)',
+        ]
+        ```
+        
+        NER fallback for ambiguous cases:
+        - Use spaCy NER to extract PERSON entities near title patterns
+        - Validate against known poet name database (VIAF, Wikidata)
+        - Require 80%+ string similarity to confirm match
+      </implementation_details>
+
+      <validation_strategy>
+        Cross-validation checks:
+        1. Author name must appear in book's front matter or ToC (if present)
+        2. If book has known editor, extracted authors should differ from editor
+        3. Poem count × unique authors should be reasonable (avoid 1 poem = 50 authors)
+        4. Date-based validation: poet's birth/death dates compatible with publication year
+      </validation_strategy>
+    </solution_component>
+
+    <solution_component id="3" priority="high">
+      <name>Confidence-Scored Attribution Metadata Schema</name>
+      
+      <approach>
+        Replace binary author field with structured attribution object:
+        
+        ```json
+        {
+          "poem_id": "gutenberg_1234_poem_0056",
+          "title": "Spring Song",
+          "author": {
+            "name": "William Blake",
+            "confidence": 0.92,
+            "source": "explicit_header",
+            "alternative_names": ["W. Blake"],
+            "viaf_id": "54144439"
+          },
+          "book_metadata": {
+            "gutenberg_id": 1234,
+            "book_author": "Various",
+            "book_title": "English Romantic Poetry"
+          },
+          "extraction_metadata": {
+            "method": "regex_level_1",
+            "requires_review": false,
+            "ambiguity_notes": null
+          }
+        }
+        ```
+        
+        Confidence scoring:
+        - 0.95-1.0: Explicit header + VIAF validation
+        - 0.80-0.94: ToC alignment + name database match
+        - 0.60-0.79: Section header or signature pattern
+        - 0.40-0.59: Book author (non-Various) with no contradictory signals  
+        - 0.00-0.39: "Unknown" or conflicting signals
+      </approach>
+
+      <benefits>
+        1. Downstream users can filter by confidence threshold (e.g., ≥0.80 for training data)
+        2. Low-confidence extractions flagged for human review or crowdsourcing
+        3. Confidence correlates with extraction method, enabling pipeline optimization
+        4. VIAF linking enables author disambiguation (William Blake poet vs William Blake physician)
+      </benefits>
+    </solution_component>
+
+    <solution_component id="4" priority="medium">
+      <name>Table of Contents Enhanced Extraction</name>
+      
+      <approach>
+        ToCs are high-value but underutilized metadata:
+        
+        Step 1: Detect ToC section
+        - Search for "CONTENTS", "TABLE OF CONTENTS", "INDEX" in first 10% of text  
+        - Validate with structural patterns: 10+ lines with dots/spaces between title and page number
+        
+        Step 2: Parse ToC entries
+        ```python
+        ENTRY_PATTERN = r'(?P&lt;title&gt;[^\.\n]{5,60})\.{2,}(?P&lt;author&gt;[A-Z][a-z\s]+)?\.{0,}(?P&lt;page&gt;\d+)'
+        ```
+        Handles formats:
+        - "Spring Song ........................ Blake ........ 45"
+        - "The Tyger .................................. 47"  (no author in ToC)
+        
+        Step 3: Build title→author lookup table
+        - For entries with author, store mapping
+        - For entries without author, mark as requiring in-text extraction
+        
+        Step 4: Fuzzy match ToC titles to in-text poem titles
+        - Use RapidFuzz with 85% similarity threshold
+        - Align by sequential ordering (ToC order ≈ text order)
+        - Propagate ToC author to matched poem
+      </approach>
+
+      <edge_case_handling>
+        1. ToC has page numbers but text lacks page markers:
+           → Use sequential position as proxy (ToC entry #5 maps to ~5th poem in text)
+        
+        2. ToC lists poems not in main text (appendix, omitted sections):
+           → Track unmatched ToC entries, report as metadata discrepancy
+        
+        3. Multiple ToCs (one per section):
+           → Process each separately, use section headers to scope matching
+      </edge_case_handling>
+    </solution_component>
+
+    <solution_component id="5" priority="medium">
+      <name>Author Name Normalization and Entity Resolution</name>
+      
+      <approach>
+        Extracted raw author strings need normalization:
+        
+        Stage 1: Textual normalization
+        - Strip titles: "Lord Byron" → "Byron", "Sir Walter Scott" → "Walter Scott"
+        - Expand initials where possible: "W. Blake" → "William Blake" (via frequency analysis)
+        - Remove dates: "Shelley (1792-1822)" → "Shelley"
+        - Standardize case: "JOHN KEATS" → "John Keats"
+        
+        Stage 2: Entity resolution via external databases
+        - Query VIAF API with normalized name + publication date
+        - Filter results by occupation: "Poet", "Author", "Writer"
+        - Select best match based on date overlap and name similarity
+        
+        Stage 3: Build local author lookup index
+        - For each GEPC book, extract unique author names and their variants
+        - Cluster variants: ["W. Blake", "William Blake", "Blake"] → canonical "William Blake"
+        - Store mappings for fast resolution in subsequent books
+      </approach>
+
+      <implementation_note>
+        VIAF API rate limits: 10 requests/second. For GEPC's ~50 unique authors, total lookup 
+        time &lt;1 minute. For larger corpora, cache VIAF results locally.
+      </implementation_note>
+    </solution_component>
+  </v2_solution_approach>
+
+  <test_cases>
+    <test_case id="1" type="anthology">
+      <description>Multi-author anthology with explicit headers</description>
+      
+      <input>
+        Book: "English Romantic Poetry" (Gutenberg ID fictitious)
+        Book Author: "Various"
+        
+        Text sample:
+        ```
+        CONTENTS
+        
+        The Tyger .......................... William Blake ........ 12
+        Ozymandias ......................... Percy Shelley ........ 15
+        Ode to a Nightingale ............... John Keats ........... 18
+        
+        
+        THE TYGER
+        By William Blake
+        
+        Tyger Tyger, burning bright,
+        In the forests of the night;
+        [...]
+        
+        
+        OZYMANDIAS  
+        By Percy Shelley
+        
+        I met a traveller from an antique land,
+        [...]
+        ```
+      </input>
+
+      <expected_output>
+        Poem 1:
+        - title: "The Tyger"
+        - author: "William Blake"  
+        - confidence: 0.95 (explicit header + ToC confirmation)
+        - source: "regex_level_1 + toc_alignment"
+        
+        Poem 2:
+        - title: "Ozymandias"
+        - author: "Percy Shelley"
+        - confidence: 0.95
+        - source: "regex_level_1 + toc_alignment"
+      </expected_output>
+
+      <success_criteria>
+        - Both poems correctly attributed to different authors (not "Various")
+        - ToC parsed successfully with 100% entry match rate
+        - Author names normalized (Percy Shelley, not Percy Bysshe Shelley in ToC)
+      </success_criteria>
+    </test_case>
+
+    <test_case id="2" type="section_attribution">
+      <description>Anthology with section-based author grouping</description>
+      
+      <input>
+        Book: "Victorian Verse" 
+        Book Author: "Editor: Edmund Gosse"
+        
+        Text sample:
+        ```
+        POEMS BY ALFRED TENNYSON
+        
+        BREAK, BREAK, BREAK
+        
+        Break, break, break,
+        On thy cold gray stones, O Sea!
+        [...]
+        
+        THE CHARGE OF THE LIGHT BRIGADE
+        
+        Half a league, half a league,
+        Half a league onward,
+        [...]
+        
+        
+        POEMS BY ROBERT BROWNING  
+        
+        MY LAST DUCHESS
+        
+        That's my last Duchess painted on the wall,
+        [...]
+        ```
+      </input>
+
+      <expected_output>
+        Poem 1:
+        - title: "Break, Break, Break"
+        - author: "Alfred Tennyson"
+        - confidence: 0.85 (section header propagation)
+        - source: "section_header"
+        
+        Poem 2:  
+        - title: "The Charge of the Light Brigade"
+        - author: "Alfred Tennyson"
+        - confidence: 0.85
+        - source: "section_header"
+        
+        Poem 3:
+        - title: "My Last Duchess"  
+        - author: "Robert Browning"
+        - confidence: 0.85
+        - source: "section_header"
+      </expected_output>
+
+      <success_criteria>
+        - Section header correctly identifies author scope
+        - Multiple poems within section inherit section author
+        - Book author (Edmund Gosse) NOT propagated to poems (detected as editor)
+      </success_criteria>
+    </test_case>
+
+    <test_case id="3" type="missing_attribution">
+      <description>Anthology with incomplete/missing poem-level attribution</description>
+      
+      <input>
+        Book: "Songs and Ballads"
+        Book Author: "Traditional"
+        
+        Text sample:
+        ```
+        BARBARA ALLEN
+        
+        In Scarlet town, where I was born,
+        There was a fair maid dwellin',
+        [...]
+        
+        
+        THE HOUSE CARPENTER
+        
+        "Well met, well met, my own true love,
+        Well met, well met," cried he.
+        [...]
+        
+        
+        LOCH LOMOND
+        By Robert Burns
+        
+        By yon bonnie banks and by yon bonnie braes,
+        [...]
+        ```
+      </input>
+
+      <expected_output>
+        Poem 1:
+        - title: "Barbara Allen"
+        - author: "Traditional"
+        - confidence: 0.45 (book-level default)
+        - source: "book_author_fallback"
+        - extraction_metadata.requires_review: true
+        
+        Poem 2:
+        - title: "The House Carpenter"  
+        - author: "Traditional"
+        - confidence: 0.45
+        - source: "book_author_fallback"
+        - extraction_metadata.requires_review: true
+        
+        Poem 3:
+        - title: "Loch Lomond"
+        - author: "Robert Burns"
+        - confidence: 0.92 (explicit header)
+        - source: "regex_level_1"
+      </expected_output>
+
+      <success_criteria>
+        - Mixed attribution correctly handled (2 low-confidence + 1 high-confidence)
+        - "Traditional" used as author when no other signal (appropriate for folk ballads)
+        - Low-confidence poems flagged for review
+        - No false positives (e.g., extracting "own" as author from "my own true love")
+      </success_criteria>
+    </test_case>
+  </test_cases>
+
+  <expected_outcomes>
+    <metric name="Unknown Rate Reduction">
+      <baseline>60-80% of anthology poems attributed to "Unknown" or editor</baseline>
+      <v2_target>15-25% "Unknown" (only genuinely anonymous or ambiguous poems)</v2_target>
+      <measurement>% of extracted poems with author="Unknown" or confidence &lt; 0.40</measurement>
+    </metric>
+
+    <metric name="Attribution Accuracy">
+      <baseline>~40% correct author (mostly single-author collections)</baseline>
+      <v2_target>85-90% correct author on gold-standard test set</v2_target>
+      <measurement>Manual validation on 500 random poems against authoritative sources</measurement>
+    </metric>
+
+    <metric name="Anthology Coverage">
+      <baseline>Many anthologies excluded entirely due to attribution uncertainty</baseline>
+      <v2_target>90%+ of anthology books successfully processed with poem-level extraction</v2_target>
+      <measurement>% of "Various" author books where ≥1 poem has confidence ≥ 0.60</measurement>
+    </metric>
+
+    <metric name="Precision-Recall Tradeoff">
+      <goal>Maximize precision (correct attributions) while maintaining recall (poem extraction)</goal>
+      <v2_target>Precision ≥ 0.90, Recall ≥ 0.75 on poem-level extraction</v2_target>
+      <rationale>
+        Better to mark 25% of poems as low-confidence/requires-review than to confidently 
+        misattribute 50%+ of anthology contents.
+      </rationale>
+    </metric>
+  </expected_outcomes>
+
+  <implementation_priority>
+    <phase name="Phase 1: Foundation (Weeks 1-2)">
+      <tasks>
+        1. Implement book-level classifier (single-author vs anthology)
+        2. Build regex pattern library for Level 1 explicit headers
+        3. Develop ToC detection and parsing
+        4. Create confidence-scored metadata schema
+      </tasks>
+    </phase>
+
+    <phase name="Phase 2: Core Extraction (Weeks 3-5)">
+      <tasks>
+        5. Implement hierarchical attribution cascade (Levels 1-5)
+        6. Build author name normalization pipeline
+        7. Integrate VIAF entity resolution
+        8. Develop validation rules (cross-checks)
+      </tasks>
+    </phase>
+
+    <phase name="Phase 3: Testing & Refinement (Weeks 6-7)">
+      <tasks>
+        9. Manual annotation of 100 anthology books for test set
+        10. Run extraction on test set, measure accuracy metrics
+        11. Error analysis: categorize failure modes, adjust patterns
+        12. Tune confidence thresholds based on precision-recall curves
+      </tasks>
+    </phase>
+
+    <phase name="Phase 4: Scale & Deploy (Week 8)">
+      <tasks>
+        13. Run extraction on full GEPC corpus
+        14. Generate quality report: confidence distribution, flagged cases
+        15. Export enhanced corpus with new attribution metadata
+        16. Documentation: extraction methodology, confidence interpretation guide
+      </tasks>
+    </phase>
+  </implementation_priority>
+
+  <related_considerations>
+    <consideration>
+      <name>Translator Attribution</name>
+      <description>
+        Some poetry books are translations (e.g., Dante's Inferno translated by Henry Longfellow).
+        Attribution should distinguish:
+        - Original author: Dante Alighieri
+        - Translator: Henry Wadsworth Longfellow
+        - Book author field often lists only translator
+      </description>
+      <solution>
+        Extend metadata schema to include translator field. Pattern matching for:
+        "Translated by X", "Translation of [Title] by X"
+      </solution>
+    </consideration>
+
+    <consideration>
+      <name>Pseudonymous and Anonymous Works</name>
+      <description>
+        Victorian authors frequently used pseudonyms (Currer Bell = Charlotte Brontë) or 
+        published anonymously. Extraction preserves text as-is but may miss true attribution.
+      </description>
+      <solution>
+        Post-processing step: query pseudonym databases (VIAF has pseudonym mappings). 
+        Store both "name_as_printed" and "canonical_name" fields.
+      </solution>
+    </consideration>
+
+    <consideration>
+      <name>Collaborative and Joint Works</name>
+      <description>
+        Some poems have multiple authors (e.g., Wordsworth &amp; Coleridge's Lyrical Ballads).
+        Single author field inadequate.
+      </description>
+      <solution>
+        Support array of author objects: authors: [{"name": "Wordsworth", ...}, {"name": "Coleridge", ...}]
+        Pattern matching for "by X and Y", "X &amp; Y"
+      </solution>
+    </consideration>
+  </related_considerations>
+
+  <bibliography>
+    <reference>
+      Parrish, A. (2018). A Project Gutenberg Poetry Corpus. Presentation at Language, 
+      Literature, Learning, and Technology Symposium. Available at: 
+      https://static.decontextualize.com/project-gutenberg-poetry-corpus-export.pdf
+    </reference>
+    
+    <reference>
+      Jacobs, A. M. (2018). The Gutenberg English Poetry Corpus: Exemplary Quantitative 
+      Narrative Analyses. Frontiers in Digital Humanities, 5, 5. 
+      doi: 10.3389/fdigh.2018.00005
+    </reference>
+
+    <reference>
+      Jacobs, A. M. (2018). Explorations in an English Poetry Corpus: A Neurocognitive 
+      Poetics Perspective. arXiv preprint arXiv:1801.02054.
+    </reference>
+  </bibliography>
+</problem>

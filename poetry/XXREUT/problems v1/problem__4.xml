@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<problem id="4">
+  <title>Prose vs Poetry Classification: Shape-Only Features Are Insufficient</title>
+  
+  <description>
+    V1 filters rely exclusively on structural metrics (line counts, character/word counts, average line length). Prose wrapped at 70-75 chars—especially after conversion from various formats—passes these filters easily. Without language-level or punctuation-level features, biographies, children's stories, and prose notes are misclassified as poems.
+  </description>
+
+  <evidence>
+    <observation>
+      <source>Roxas &amp; Tapang 2010 (Word Adjacency Networks)</source>
+      <finding>Prose exhibits significantly higher clustering coefficient (C=0.0963±0.045) vs poetry (C=0.0558±0.035) due to more frequent word re-use in different combinations. Function words dominate prose networks as hubs; punctuation marks dominate poetry networks.</finding>
+      <implication>Network topology reflects fundamental structural differences beyond line wrapping</implication>
+    </observation>
+
+    <observation>
+      <source>Roxas &amp; Tapang 2010</source>
+      <finding>Minimum 150 words needed to disambiguate prose/poetry above chance criterion (67.3%). Achieved 74.9±2.9% training accuracy using clustering coefficient, average path length, and average degree.</finding>
+      <implication>Even sophisticated network features require substantial text windows; pure shape features are inadequate for short passages</implication>
+    </observation>
+
+    <observation>
+      <source>Bliss Perry 1920 (A Study of Poetry)</source>
+      <finding>Poetry deals with "rhythmical and preferably metrical language" where "verbal images tend to become verbal" and are "discharged in rhythmical patterns." Prose lacks "formal structure of meter or rhyme" and is "composed of full sentences...divided into paragraphs."</finding>
+      <implication>Sentence structure and punctuation density distinguish prose from poetry at language level</implication>
+    </observation>
+
+    <observation>
+      <source>Gutenberg Poetry Corpus (Parrish 2018)</source>
+      <finding>Rule-based filters for "looks like poetry" include: length, case, not TOC, not title, not reference/footnote, keyword content filter. Even these comprehensive heuristics require refinement toward statistical models.</finding>
+      <implication>Industry practice recognizes shape-only features are starting point, not solution</implication>
+    </observation>
+
+    <observation>
+      <source>Multiple misclassified examples from V1</source>
+      <finding>Wrapped biographies (7-12 lines, 40-70 chars/line), children's stories with dialogue, author notes in prefaces—all passed V1 filters because they matched line-count and length thresholds after conversion.</finding>
+      <implication>Format conversion artifacts create false positives when using only structural metrics</implication>
+    </observation>
+  </evidence>
+
+  <root_cause>
+    <primary>
+      Structural features (line count, avg line length, character density) measure document SHAPE not literary FORM. After format conversion, prose wrapped at conventional widths (70-75 chars) mimics poetry's visual appearance without capturing its linguistic essence.
+    </primary>
+
+    <secondary>
+      <cause>Absence of punctuation analysis</cause>
+      <explanation>Prose has sentence-like lines with periods/commas indicating grammatical completion. Poetry has enjambment, mid-line breaks, and punctuation serving rhythmic rather than purely grammatical functions. Line-ending punctuation ratio is diagnostic.</explanation>
+    </secondary>
+
+    <secondary>
+      <cause>No capitalization pattern detection</cause>
+      <explanation>Prose capitalizes sentence-initial words. Poetry capitalizes line-initial words (traditional) or follows sentence grammar (modern). Ratio of line-initial caps to mid-sentence caps distinguishes modes.</explanation>
+    </secondary>
+
+    <secondary>
+      <cause>Ignored word-level network properties</cause>
+      <explanation>Word adjacency networks reveal prose reuses words in varied combinations (high clustering), while poetry uses unique words/phrases (lower clustering). V1 never examines word repetition patterns.</explanation>
+    </secondary>
+
+    <secondary>
+      <cause>Format conversion noise</cause>
+      <explanation>gutenberg-dammit strips formatting, leaving text rewrapped at arbitrary widths. A 500-word biography paragraph becomes 8 lines at 70 chars each—indistinguishable by shape from an 8-line poem.</explanation>
+    </secondary>
+  </root_cause>
+
+  <solution>
+    <approach name="Punctuation Distribution Features">
+      <description>
+        Analyze punctuation patterns that distinguish sentence-based prose from line-based poetry.
+      </description>
+      
+      <features>
+        <feature name="line_end_punct_ratio">
+          <calculation>
+            (lines ending with [.!?;:]) / total_lines
+          </calculation>
+          <threshold>
+            Prose: &gt;0.60 (most lines end with sentence terminators)
+            Poetry: &lt;0.30 (enjambment, mid-line breaks common)
+          </threshold>
+          <rationale>Prose lines wrap at arbitrary points; sentences end where grammar dictates. Poetry breaks lines for rhythm/emphasis, often mid-sentence.</rationale>
+        </feature>
+
+        <feature name="comma_density_per_line">
+          <calculation>
+            total_commas / total_lines
+          </calculation>
+          <threshold>
+            Prose: &gt;1.5 commas/line (complex sentences with clauses)
+            Poetry: &lt;0.8 commas/line (simpler syntactic units)
+          </threshold>
+          <rationale>Prose uses commas for grammatical subordination. Poetry breaks lines instead of inserting commas.</rationale>
+        </feature>
+
+        <feature name="punct_variance_across_lines">
+          <calculation>
+            variance([punct_count_line1, punct_count_line2, ...])
+          </calculation>
+          <threshold>
+            Prose: high variance (some lines end sentences, others don't)
+            Poetry: low variance (consistent rhythmic patterns)
+          </threshold>
+        </feature>
+      </features>
+
+      <implementation>
+        <step>For each line, count periods, commas, semicolons, colons</step>
+        <step>Calculate line-end punctuation ratio (period/exclamation/question at EOL)</step>
+        <step>Compute comma density and punctuation variance</step>
+        <step>Apply thresholds: if line_end_punct_ratio &gt; 0.5 AND comma_density &gt; 1.2, classify as prose</step>
+      </implementation>
+    </approach>
+
+    <approach name="Capitalization Pattern Analysis">
+      <description>
+        Distinguish sentence-initial capitalization (prose) from line-initial capitalization (poetry).
+      </description>
+
+      <features>
+        <feature name="line_initial_cap_ratio">
+          <calculation>
+            (lines starting with capital letter) / total_lines
+          </calculation>
+          <threshold>
+            Traditional poetry: &gt;0.85 (most lines capitalized)
+            Modern poetry: 0.40-0.70 (mixed patterns)
+            Prose: 0.15-0.35 (only sentence starts)
+          </threshold>
+        </feature>
+
+        <feature name="mid_sentence_cap_ratio">
+          <calculation>
+            Count capitals NOT following [.!?] and NOT at line start, divide by total words
+          </calculation>
+          <threshold>
+            Prose: &lt;0.02 (only proper nouns)
+            Poetry: varies (0.01-0.05 depending on style)
+          </threshold>
+          <rationale>Combined with line_initial_cap_ratio, distinguishes sentence grammar from line grammar</rationale>
+        </feature>
+
+        <feature name="cap_pattern_consistency">
+          <calculation>
+            If &gt;80% lines start with caps AND &lt;20% mid-line caps after punctuation → likely poetry
+            If &lt;40% lines start with caps AND mid-line caps correlate with [.!?] → likely prose
+          </calculation>
+        </feature>
+      </features>
+
+      <implementation>
+        <step>Tokenize into lines and words</step>
+        <step>Track: (a) line-initial capitals, (b) sentence-initial capitals (after .!?), (c) other capitals</step>
+        <step>Compute ratios and test against thresholds</step>
+        <step>Traditional poetry pattern: high line-initial, low sentence-correlation</step>
+        <step>Prose pattern: low line-initial, high sentence-correlation</step>
+      </implementation>
+    </approach>
+
+    <approach name="Sentence vs Line Length Relationship">
+      <description>
+        Prose sentences span multiple lines; poetry lines are often complete syntactic units or deliberately broken mid-sentence.
+      </description>
+
+      <features>
+        <feature name="sentence_to_line_ratio">
+          <calculation>
+            sentence_count / line_count
+          </calculation>
+          <threshold>
+            Prose: 0.3-0.6 (fewer sentences than lines; sentences span multiple lines)
+            Poetry: 0.8-1.5 (often one sentence per line or deliberate enjambment)
+          </threshold>
+        </feature>
+
+        <feature name="avg_sentence_length_vs_avg_line_length">
+          <calculation>
+            avg_sentence_length_chars / avg_line_length_chars
+          </calculation>
+          <threshold>
+            Prose: &gt;2.0 (sentences much longer than lines)
+            Poetry: 0.8-1.3 (sentences and lines similar length)
+          </threshold>
+        </feature>
+      </features>
+    </approach>
+
+    <approach name="Word Repetition and Clustering (Network Features)">
+      <description>
+        Adapt Roxas &amp; Tapang's word adjacency network approach for lightweight implementation.
+      </description>
+
+      <features>
+        <feature name="unique_word_ratio">
+          <calculation>
+            unique_words / total_words
+          </calculation>
+          <threshold>
+            Prose: 0.40-0.60 (moderate repetition)
+            Poetry: 0.55-0.75 (higher uniqueness, less repetition)
+          </threshold>
+          <rationale>Prose reuses function words heavily. Poetry favors unique imagery and specific nouns.</rationale>
+        </feature>
+
+        <feature name="function_word_density">
+          <calculation>
+            count(the, a, an, and, or, but, in, on, at, to, for, of, with) / total_words
+          </calculation>
+          <threshold>
+            Prose: &gt;0.25 (high function word use)
+            Poetry: &lt;0.18 (lower function word density)
+          </threshold>
+        </feature>
+
+        <feature name="word_pair_repetition">
+          <calculation>
+            Count repeated bigrams; (repeated_bigrams) / total_bigrams
+          </calculation>
+          <threshold>
+            Prose: &gt;0.15 (phrasal repetition for clarity)
+            Poetry: &lt;0.10 (avoids repetition except for effect)
+          </threshold>
+        </feature>
+      </features>
+
+      <implementation>
+        <step>Build word frequency dict and bigram frequency dict</step>
+        <step>Calculate unique word ratio</step>
+        <step>Count function words from predefined list</step>
+        <step>Measure bigram repetition rate</step>
+        <step>Prose signature: high function words, moderate-to-high bigram repetition</step>
+      </implementation>
+    </approach>
+
+    <combined_classifier>
+      <description>
+        Multi-feature classifier combining punctuation, capitalization, and word-level features.
+      </description>
+
+      <decision_tree>
+        <node>
+          <condition>line_end_punct_ratio &gt; 0.55</condition>
+          <action>STRONG_PROSE_SIGNAL (likely wrapped prose)</action>
+        </node>
+        <node>
+          <condition>line_initial_cap_ratio &gt; 0.85 AND line_end_punct_ratio &lt; 0.30</condition>
+          <action>STRONG_POETRY_SIGNAL (traditional poetry)</action>
+        </node>
+        <node>
+          <condition>comma_density &gt; 1.5 AND function_word_density &gt; 0.25</condition>
+          <action>PROSE_SIGNAL (complex sentences, high function words)</action>
+        </node>
+        <node>
+          <condition>sentence_to_line_ratio &gt; 0.9 AND unique_word_ratio &gt; 0.60</condition>
+          <action>POETRY_SIGNAL (line-based syntax, diverse vocabulary)</action>
+        </node>
+        <fallback>
+          <action>Use existing V1 shape features as tiebreaker</action>
+        </fallback>
+      </decision_tree>
+
+      <scoring>
+        <method>Weighted feature sum</method>
+        <weights>
+          line_end_punct_ratio: 3.0 (most diagnostic)
+          line_initial_cap_ratio: 2.5
+          sentence_to_line_ratio: 2.0
+          comma_density: 1.5
+          function_word_density: 1.5
+          unique_word_ratio: 1.0
+          V1_shape_features: 0.5 (lowest weight)
+        </weights>
+        <threshold>
+          If poetry_score - prose_score &gt; 2.0: classify as poetry
+          If prose_score - poetry_score &gt; 2.0: classify as prose
+          Else: UNCERTAIN (manual review or exclude)
+        </threshold>
+      </scoring>
+    </combined_classifier>
+  </solution>
+
+  <test_cases>
+    <case id="1">
+      <name>Wrapped Biography (False Positive in V1)</name>
+      <text>
+John Smith was born in London in 1850. He studied
+at Oxford University, where he excelled in mathematics
+and natural philosophy. After graduating with honors,
+he pursued a career in engineering, contributing to
+several important railway projects across England.
+His most notable achievement was the design of
+the Thames Bridge, completed in 1889.
+      </text>
+      <v1_result>POETRY (7 lines, avg 56 chars/line, matches shape thresholds)</v1_result>
+      <v2_analysis>
+        - line_end_punct_ratio: 0.29 (2/7 lines end with periods)
+        - comma_density: 1.14 (8 commas / 7 lines)
+        - line_initial_cap_ratio: 0.14 (1/7 - only first line)
+        - sentence_to_line_ratio: 0.43 (3 sentences / 7 lines)
+        - function_word_density: 0.27 (high)
+        - VERDICT: PROSE (punctuation patterns + function word density override shape)
+      </v2_analysis>
+    </case>
+
+    <case id="2">
+      <name>Traditional Lyric Poem (True Positive)</name>
+      <text>
+The woods decay, the woods decay and fall,
+The vapours weep their burthen to the ground,
+Man comes and tills the field and lies beneath,
+And after many a summer dies the swan.
+      </text>
+      <v1_result>POETRY (4 lines, avg 50 chars/line)</v1_result>
+      <v2_analysis>
+        - line_end_punct_ratio: 0.25 (1/4 lines end with period)
+        - comma_density: 0.75 (3 commas / 4 lines)
+        - line_initial_cap_ratio: 1.0 (4/4 lines capitalized)
+        - sentence_to_line_ratio: 1.0 (4 clauses / 4 lines)
+        - unique_word_ratio: 0.74 (high vocabulary diversity)
+        - VERDICT: POETRY (all signals confirm)
+      </v2_analysis>
+    </case>
+
+    <case id="3">
+      <name>Children's Story Dialogue (False Positive in V1)</name>
+      <text>
+"Where are you going?" asked the fox.
+"To grandmother's house," said Red Riding Hood.
+"What a lovely basket you have!"
+"It's filled with treats for grandmother."
+The fox smiled and ran ahead through the woods.
+      </text>
+      <v1_result>POETRY (5 lines, avg 45 chars/line)</v1_result>
+      <v2_analysis>
+        - line_end_punct_ratio: 1.0 (5/5 lines end with punctuation)
+        - comma_density: 0.6 (3 commas / 5 lines)
+        - line_initial_cap_ratio: 0.6 (3/5 - includes dialogue starts)
+        - sentence_to_line_ratio: 1.0 (5 sentences / 5 lines)
+        - function_word_density: 0.22
+        - VERDICT: PROSE (100% line-end punctuation + sentence structure)
+      </v2_analysis>
+    </case>
+  </test_cases>
+
+  <implementation_priority>
+    <phase name="Quick Win">
+      <features>
+        - line_end_punct_ratio (easiest to implement, highest impact)
+        - line_initial_cap_ratio
+        - comma_density
+      </features>
+      <expected_improvement>Eliminate 70-80% of false positives</expected_improvement>
+    </phase>
+
+    <phase name="Enhanced">
+      <features>
+        - sentence_to_line_ratio (requires sentence boundary detection)
+        - function_word_density
+        - unique_word_ratio
+      </features>
+      <expected_improvement>Eliminate 90-95% of false positives</expected_improvement>
+    </phase>
+
+    <phase name="Advanced">
+      <features>
+        - word adjacency network features (clustering coefficient)
+        - bigram repetition analysis
+        - punctuation variance patterns
+      </features>
+      <expected_improvement>Approach 95%+ precision on poetry extraction</expected_improvement>
+    </phase>
+  </implementation_priority>
+
+  <validation_strategy>
+    <step>Manually label 500 samples from gutenberg-dammit (250 poetry, 250 prose)</step>
+    <step>Test V1 (shape-only) baseline: measure precision, recall, F1</step>
+    <step>Add Phase 1 features: re-measure metrics</step>
+    <step>Add Phase 2 features: re-measure metrics</step>
+    <step>Analyze remaining false positives to identify edge cases</step>
+    <step>Tune thresholds using cross-validation on labeled set</step>
+  </validation_strategy>
+
+  <references>
+    <ref id="1">Roxas, R.M. and Tapang, G. (2010). "Prose and Poetry Classification and Boundary Detection Using Word Adjacency Network Analysis." International Journal of Modern Physics C, 21(4), 503-512.</ref>
+    <ref id="2">Perry, B. (1920). "A Study of Poetry." Project Gutenberg #8221. https://www.gutenberg.org/cache/epub/8221/pg8221-images.html</ref>
+    <ref id="3">Parrish, A. (2018). "A Project Gutenberg Poetry Corpus." https://github.com/aparrish/gutenberg-poetry-corpus/</ref>
+  </references>
+</problem>

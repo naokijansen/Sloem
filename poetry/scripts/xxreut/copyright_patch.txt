@@ -1,0 +1,13 @@
+# Add this constant after the imports (around line 32, after the try/except block)
+
+# ============================================================================
+# COPYRIGHT SAFETY - EU COMPLIANCE
+# ============================================================================
+
+# Authors who died after 1953 are still under copyright in the EU (70 years rule)
+# These poems should be excluded from extraction for EU deployment
+RISKY_AUTHORS_EU = {
+    "Edgar A. (Edgar Albert) Guest",      # died 1959
+    "Robert W. (Robert William) Service",  # died 1958
+}
+

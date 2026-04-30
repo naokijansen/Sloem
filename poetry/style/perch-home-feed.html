@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perch — Home Feed</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
+  <style>
+    :root {
+      --bg:      #F5F0E8;
+      --ink:     #1A1614;
+      --forest:  #2D4A3E;
+      --amber:   #C9A96E;
+      --surface: #EDE8DF;
+      --serif:   'Lora', Georgia, 'Times New Roman', serif;
+      --sans:    'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #C8C3BB;
+      padding: 64px;
+      display: flex;
+      gap: 48px;
+      align-items: flex-start;
+      width: fit-content;
+    }
+
+    /* ─── FRAME WRAPPER ─────────────────────────── */
+    .fw {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .fw-label {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #7A746C;
+    }
+
+    /* ─── PHONE FRAME ───────────────────────────── */
+    .frame {
+      width: 390px;
+      height: 844px;
+      background: var(--bg);
+      border-radius: 40px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow:
+        0 0 0 1px rgba(0,0,0,0.10),
+        0 24px 64px rgba(0,0,0,0.20),
+        0 8px 20px rgba(0,0,0,0.12);
+    }
+
+    /* ─── TOP BAR ───────────────────────────────── */
+    .top-bar {
+      height: 56px;
+      flex-shrink: 0;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .app-name {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 3.5px;
+      text-transform: uppercase;
+      color: var(--forest);
+    }
+
+    /* ─── WEEK INDICATOR ────────────────────────── */
+    .week-band {
+      flex-shrink: 0;
+      padding: 20px 32px 0;
+    }
+
+    .week-text {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 400;
+      color: rgba(26,22,20,0.40);
+      margin-bottom: 12px;
+    }
+
+    .week-rule {
+      height: 1px;
+      background: rgba(26,22,20,0.08);
+    }
+
+    /* ─── SCROLL AREA ───────────────────────────── */
+    .scroll-area {
+      flex: 1;
+      overflow: hidden;
+      padding: 24px 32px 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── POEM CARD ─────────────────────────────── */
+    .poem-card { }
+
+    .pc-date {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 400;
+      color: rgba(26,22,20,0.50);
+      margin-bottom: 3px;
+    }
+
+    .pc-poet {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 400;
+      color: rgba(26,22,20,0.70);
+      margin-bottom: 12px;
+    }
+
+    .pc-rule {
+      width: 24px;
+      height: 2px;
+      background: var(--forest);
+      border-radius: 1px;
+      margin-bottom: 14px;
+    }
+
+    .pc-title {
+      font-family: var(--serif);
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .pc-body {
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 400;
+      line-height: 1.85;
+      color: rgba(26,22,20,0.90);
+      margin-bottom: 14px;
+    }
+
+    .pc-footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* quieter variant (Wednesday, older) */
+    .poem-card.q1 .pc-date  { color: rgba(26,22,20,0.38); }
+    .poem-card.q1 .pc-poet  { color: rgba(26,22,20,0.56); }
+    .poem-card.q1 .pc-rule  { opacity: 0.55; }
+    .poem-card.q1 .pc-title { font-size: 24px; color: rgba(26,22,20,0.82); }
+    .poem-card.q1 .pc-body  { font-size: 16px; color: rgba(26,22,20,0.68); }
+
+    /* quietest variant (Tuesday, oldest visible) */
+    .poem-card.q2 .pc-date  { color: rgba(26,22,20,0.28); }
+    .poem-card.q2 .pc-poet  { color: rgba(26,22,20,0.44); }
+    .poem-card.q2 .pc-rule  { opacity: 0.35; }
+    .poem-card.q2 .pc-title { font-size: 22px; color: rgba(26,22,20,0.68); }
+    .poem-card.q2 .pc-body  { font-size: 15px; color: rgba(26,22,20,0.50); }
+    .poem-card.q2 .pc-footer svg { opacity: 0.25; }
+
+    /* ─── POEM GAP ──────────────────────────────── */
+    .poem-gap { height: 40px; flex-shrink: 0; }
+    .poem-gap-sm { height: 24px; flex-shrink: 0; }
+
+    /* ─── HINT LABEL ─────────────────────────────  */
+    .hint {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 400;
+      color: rgba(26,22,20,0.25);
+      text-align: center;
+      margin-top: 32px;
+    }
+
+    /* ─── EARLIER SECTION LABEL ──────────────────── */
+    .earlier-label {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 400;
+      color: rgba(26,22,20,0.30);
+      padding: 20px 0 6px;
+      flex-shrink: 0;
+    }
+
+    /* ─── COMPRESSED ROW ─────────────────────────── */
+    .c-row {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid rgba(26,22,20,0.08);
+      flex-shrink: 0;
+    }
+
+    .c-date {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 400;
+      color: rgba(26,22,20,0.40);
+      white-space: nowrap;
+      min-width: 42px;
+    }
+
+    .c-title {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      color: rgba(26,22,20,0.80);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .c-sep {
+      font-family: var(--sans);
+      font-size: 11px;
+      color: rgba(26,22,20,0.30);
+      flex-shrink: 0;
+    }
+
+    .c-poet {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 400;
+      color: rgba(26,22,20,0.50);
+      white-space: nowrap;
+    }
+
+    /* ─── BOTTOM NAV ─────────────────────────────── */
+    .nav {
+      height: 72px;
+      background: var(--surface);
+      border-top: 1px solid rgba(26,22,20,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 8px;
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .nav-lbl {
+      font-family: var(--sans);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: rgba(26,22,20,0.35);
+    }
+
+    .nav-lbl.active { color: var(--forest); }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════
+     FRAME 1 — MONDAY
+     ══════════════════════════════════════════════════ -->
+<div class="fw">
+  <div class="fw-label">HomeFeed/01 – Monday</div>
+  <div class="frame">
+
+    <div class="top-bar">
+      <span class="app-name">Perch</span>
+      <!-- Calendar icon -->
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+           stroke="rgba(26,22,20,0.40)" stroke-width="1.2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8"  y1="2" x2="8"  y2="6"/>
+        <line x1="3"  y1="10" x2="21" y2="10"/>
+      </svg>
+    </div>
+
+    <div class="week-band">
+      <div class="week-text">Week of 23 Feb</div>
+      <div class="week-rule"></div>
+    </div>
+
+    <div class="scroll-area">
+
+      <!-- Today's poem -->
+      <div class="poem-card">
+        <div class="pc-date">Monday, February 23</div>
+        <div class="pc-poet">Robert Frost</div>
+        <div class="pc-rule"></div>
+        <div class="pc-title">The Road Not Taken</div>
+        <div class="pc-body">
+          Two roads diverged in a yellow wood,<br>
+          And sorry I could not travel both<br>
+          And be one traveler, long I stood<br>
+          And looked down one as far as I could<br>
+          To where it bent in the undergrowth;
+        </div>
+        <div class="pc-footer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+               stroke="rgba(26,22,20,0.30)" stroke-width="1.3"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="hint">Tuesday's poem arrives tomorrow.</div>
+
+    </div><!-- /scroll-area -->
+
+    <div class="nav">
+      <!-- Today — active -->
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="#2D4A3E" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41
+                   M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+        <span class="nav-lbl active">Today</span>
+      </div>
+      <!-- Calendar -->
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.35)" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8"  y1="2" x2="8"  y2="6"/>
+          <line x1="3"  y1="10" x2="21" y2="10"/>
+        </svg>
+        <span class="nav-lbl">Calendar</span>
+      </div>
+      <!-- Kept -->
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.35)" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+        </svg>
+        <span class="nav-lbl">Kept</span>
+      </div>
+      <!-- Profile -->
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.35)" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span class="nav-lbl">Profile</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════
+     FRAME 2 — THURSDAY
+     ══════════════════════════════════════════════════ -->
+<div class="fw">
+  <div class="fw-label">HomeFeed/02 – Thursday</div>
+  <div class="frame">
+
+    <div class="top-bar">
+      <span class="app-name">Perch</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+           stroke="rgba(26,22,20,0.40)" stroke-width="1.2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8"  y1="2" x2="8"  y2="6"/>
+        <line x1="3"  y1="10" x2="21" y2="10"/>
+      </svg>
+    </div>
+
+    <div class="week-band">
+      <div class="week-text">Week of 23 Feb</div>
+      <div class="week-rule"></div>
+    </div>
+
+    <div class="scroll-area">
+
+      <!-- Entry 1 — Today, Thursday Feb 26 -->
+      <div class="poem-card">
+        <div class="pc-date">Thursday, February 26</div>
+        <div class="pc-poet">Robert Frost</div>
+        <div class="pc-rule"></div>
+        <div class="pc-title">Stopping by Woods on a<br>Snowy Evening</div>
+        <div class="pc-body">
+          Whose woods these are I think I know.<br>
+          His house is in the village though;<br>
+          He will not see me stopping here<br>
+          To watch his woods fill up with snow.
+        </div>
+        <div class="pc-footer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+               stroke="rgba(26,22,20,0.30)" stroke-width="1.3"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="poem-gap"></div>
+
+      <!-- Entry 2 — Wednesday, already kept (amber bookmark) -->
+      <div class="poem-card q1">
+        <div class="pc-date">Wednesday, February 25</div>
+        <div class="pc-poet">Percy Bysshe Shelley</div>
+        <div class="pc-rule"></div>
+        <div class="pc-title">Ozymandias</div>
+        <div class="pc-body">
+          I met a traveller from an antique land,<br>
+          Who said — "Two vast and trunkless legs of stone<br>
+          Stand in the desert… Near them, on the sand,<br>
+          Half sunk a shattered visage lies."
+        </div>
+        <div class="pc-footer">
+          <!-- Filled amber bookmark — already kept -->
+          <svg width="20" height="20" viewBox="0 0 24 24"
+               fill="#C9A96E" stroke="#C9A96E" stroke-width="1.3"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="poem-gap"></div>
+
+      <!-- Entry 3 — Tuesday, not saved -->
+      <div class="poem-card q2">
+        <div class="pc-date">Tuesday, February 24</div>
+        <div class="pc-poet">Lord Byron</div>
+        <div class="pc-rule"></div>
+        <div class="pc-title">She Walks in Beauty</div>
+        <div class="pc-body">
+          She walks in beauty, like the night<br>
+          Of cloudless climes and starry skies;<br>
+          And all that's best of dark and bright<br>
+          Meet in her aspect and her eyes.
+        </div>
+        <div class="pc-footer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+               stroke="rgba(26,22,20,0.30)" stroke-width="1.3"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="hint">Monday Feb 23 ↓</div>
+
+    </div><!-- /scroll-area -->
+
+    <div class="nav">
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="#2D4A3E" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41
+                   M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+        <span class="nav-lbl active">Today</span>
+      </div>
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.35)" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8"  y1="2" x2="8"  y2="6"/>
+          <line x1="3"  y1="10" x2="21" y2="10"/>
+        </svg>
+        <span class="nav-lbl">Calendar</span>
+      </div>
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.35)" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+        </svg>
+        <span class="nav-lbl">Kept</span>
+      </div>
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.35)" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span class="nav-lbl">Profile</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════
+     FRAME 3 — SUNDAY
+     ══════════════════════════════════════════════════ -->
+<div class="fw">
+  <div class="fw-label">HomeFeed/03 – Sunday</div>
+  <div class="frame">
+
+    <div class="top-bar">
+      <span class="app-name">Perch</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+           stroke="rgba(26,22,20,0.40)" stroke-width="1.2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8"  y1="2" x2="8"  y2="6"/>
+        <line x1="3"  y1="10" x2="21" y2="10"/>
+      </svg>
+    </div>
+
+    <div class="week-band">
+      <div class="week-text">Week of 23 Feb</div>
+      <div class="week-rule"></div>
+    </div>
+
+    <div class="scroll-area">
+
+      <!-- Entry 1 — Today, Sunday Mar 1 -->
+      <div class="poem-card">
+        <div class="pc-date">Sunday, March 1</div>
+        <div class="pc-poet">Emily Dickinson</div>
+        <div class="pc-rule"></div>
+        <div class="pc-title">I'm Nobody! Who are you?</div>
+        <div class="pc-body">
+          I'm Nobody! Who are you?<br>
+          Are you – Nobody – too?<br>
+          Then there's a pair of us!<br>
+          Don't tell! they'd advertise.
+        </div>
+        <div class="pc-footer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+               stroke="rgba(26,22,20,0.30)" stroke-width="1.3"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="poem-gap-sm"></div>
+
+      <!-- Entry 2 — Saturday Feb 28 -->
+      <div class="poem-card q1">
+        <div class="pc-date">Saturday, February 28</div>
+        <div class="pc-poet">William Blake</div>
+        <div class="pc-rule"></div>
+        <div class="pc-title">The Tyger</div>
+        <div class="pc-body">
+          Tyger Tyger, burning bright,<br>
+          In the forests of the night;<br>
+          What immortal hand or eye,<br>
+          Could frame thy fearful symmetry?
+        </div>
+        <div class="pc-footer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+               stroke="rgba(26,22,20,0.25)" stroke-width="1.3"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="poem-gap-sm"></div>
+
+      <!-- Entry 3 — Friday Feb 27 -->
+      <div class="poem-card q2">
+        <div class="pc-date">Friday, February 27</div>
+        <div class="pc-poet">Walt Whitman</div>
+        <div class="pc-rule"></div>
+        <div class="pc-title">O Me! O Life!</div>
+        <div class="pc-body">
+          Oh me! Oh life! of the questions of these recurring,<br>
+          Of the endless trains of the faithless,<br>
+          Of cities filled with the foolish…
+        </div>
+        <div class="pc-footer">
+          <!-- Amber — kept -->
+          <svg width="20" height="20" viewBox="0 0 24 24"
+               fill="#C9A96E" stroke="#C9A96E" stroke-width="1.3"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Earlier this week -->
+      <div class="earlier-label">Earlier this week</div>
+
+      <div class="c-row">
+        <span class="c-date">Thu 26</span>
+        <span class="c-title">Stopping by Woods on a Snowy Evening</span>
+        <span class="c-sep">·</span>
+        <span class="c-poet">Robert Frost</span>
+      </div>
+      <div class="c-row">
+        <span class="c-date">Wed 25</span>
+        <span class="c-title">Ozymandias</span>
+        <span class="c-sep">·</span>
+        <span class="c-poet">Percy Shelley</span>
+      </div>
+      <div class="c-row">
+        <span class="c-date">Tue 24</span>
+        <span class="c-title">She Walks in Beauty</span>
+        <span class="c-sep">·</span>
+        <span class="c-poet">Lord Byron</span>
+      </div>
+      <div class="c-row">
+        <span class="c-date">Mon 23</span>
+        <span class="c-title">The Road Not Taken</span>
+        <span class="c-sep">·</span>
+        <span class="c-poet">Robert Frost</span>
+      </div>
+
+    </div><!-- /scroll-area -->
+
+    <div class="nav">
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="#2D4A3E" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41
+                   M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+        <span class="nav-lbl active">Today</span>
+      </div>
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.35)" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8"  y1="2" x2="8"  y2="6"/>
+          <line x1="3"  y1="10" x2="21" y2="10"/>
+        </svg>
+        <span class="nav-lbl">Calendar</span>
+      </div>
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.35)" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+        </svg>
+        <span class="nav-lbl">Kept</span>
+      </div>
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.35)" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span class="nav-lbl">Profile</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

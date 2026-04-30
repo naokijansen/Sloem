@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perch — Design System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
+  <style>
+    :root {
+      --bg:        #F5F0E8;
+      --ink:       #1A1614;
+      --accent:    #2D4A3E;
+      --highlight: #C9A96E;
+      --surface:   #EDE8DF;
+      --muted:     #6B5F56;
+      --faint:     #9B8E85;
+      --serif:     'Lora', Georgia, 'Times New Roman', serif;
+      --sans:      'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--serif);
+      padding: 72px 80px 120px;
+      min-width: 1100px;
+    }
+
+    /* ─── PAGE HEADER ─────────────────────────────── */
+    .page-header {
+      display: flex;
+      align-items: baseline;
+      gap: 20px;
+      margin-bottom: 8px;
+    }
+
+    .page-title {
+      font-family: var(--serif);
+      font-size: 52px;
+      font-weight: 600;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    .page-badge {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 20px;
+      padding: 4px 12px;
+      margin-bottom: 4px;
+    }
+
+    .page-sub {
+      font-family: var(--sans);
+      font-size: 15px;
+      color: var(--muted);
+      margin-bottom: 80px;
+    }
+
+    /* ─── SECTION WRAPPER ─────────────────────────── */
+    .section {
+      margin-bottom: 72px;
+    }
+
+    .section-label {
+      font-family: var(--sans);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 28px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--surface);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .section-label::before {
+      content: '';
+      display: inline-block;
+      width: 20px;
+      height: 1.5px;
+      background: var(--highlight);
+    }
+
+    /* ─── TYPOGRAPHY ──────────────────────────────── */
+    .type-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .type-row {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      align-items: center;
+      gap: 40px;
+      padding: 28px 32px;
+      background: white;
+      border-radius: 12px;
+    }
+
+    .type-meta {
+      flex-shrink: 0;
+    }
+
+    .type-meta .t-name {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .type-meta .t-spec {
+      font-family: var(--sans);
+      font-size: 11px;
+      color: var(--faint);
+      line-height: 1.6;
+    }
+
+    .t-display  { font-family: var(--serif); font-size: 56px; font-weight: 600; line-height: 1.05; letter-spacing: -1px; }
+    .t-heading  { font-family: var(--serif); font-size: 32px; font-weight: 600; line-height: 1.25; }
+    .t-body     { font-family: var(--serif); font-size: 18px; font-weight: 400; line-height: 1.75; }
+    .t-caption  { font-family: var(--sans);  font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--muted); }
+    .t-label    { font-family: var(--sans);  font-size: 11px; font-weight: 600; line-height: 1.4; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink); }
+
+    /* ─── COLOUR PALETTE ──────────────────────────── */
+    .swatch-row {
+      display: flex;
+      gap: 16px;
+    }
+
+    .swatch {
+      flex: 1;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(26,22,20,0.08);
+    }
+
+    .swatch-color {
+      height: 110px;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+    }
+
+    .swatch-info {
+      background: white;
+      padding: 14px 16px 16px;
+    }
+
+    .sw-name {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .sw-hex {
+      font-family: 'SF Mono', 'Fira Code', Menlo, monospace;
+      font-size: 11px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .sw-use {
+      font-family: var(--sans);
+      font-size: 11px;
+      color: var(--faint);
+      line-height: 1.5;
+    }
+
+    /* ─── SPACING ─────────────────────────────────── */
+    .spacing-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 20px;
+      padding: 40px 32px;
+      background: white;
+      border-radius: 12px;
+    }
+
+    .sp-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sp-block {
+      background: var(--accent);
+      opacity: 0.25;
+      border-radius: 4px;
+    }
+
+    .sp-label {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .sp-px {
+      font-family: 'SF Mono', 'Fira Code', Menlo, monospace;
+      font-size: 10px;
+      color: var(--faint);
+    }
+
+    /* ─── ICONS ───────────────────────────────────── */
+    .icon-row {
+      display: flex;
+      gap: 24px;
+    }
+
+    .icon-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .icon-box {
+      width: 72px;
+      height: 72px;
+      background: white;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(26,22,20,0.08);
+    }
+
+    .icon-name {
+      font-family: var(--sans);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ─── COMPONENTS ──────────────────────────────── */
+    .component-grid {
+      display: flex;
+      gap: 48px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .comp-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .comp-label {
+      font-family: var(--sans);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--faint);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      padding: 13px 28px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 100px;
+      cursor: default;
+      white-space: nowrap;
+    }
+
+    .btn-ghost {
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      padding: 12px 28px;
+      background: transparent;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+      border-radius: 100px;
+      cursor: default;
+      white-space: nowrap;
+    }
+
+    /* Poem card */
+    .poem-card {
+      width: 320px;
+      background: white;
+      border-radius: 18px;
+      padding: 32px 28px 24px;
+      box-shadow: 0 2px 20px rgba(26,22,20,0.07);
+    }
+
+    .pc-date {
+      font-family: var(--sans);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--faint);
+      margin-bottom: 20px;
+    }
+
+    .pc-title {
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 600;
+      line-height: 1.2;
+      margin-bottom: 5px;
+    }
+
+    .pc-poet {
+      font-family: var(--sans);
+      font-size: 13px;
+      color: var(--accent);
+      margin-bottom: 20px;
+    }
+
+    .pc-lines {
+      font-family: var(--serif);
+      font-size: 15px;
+      line-height: 1.85;
+      font-style: italic;
+      color: #3D3330;
+      border-left: 2px solid var(--highlight);
+      padding-left: 16px;
+      margin-bottom: 24px;
+    }
+
+    .pc-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pc-read {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+    }
+
+    /* Nav bar */
+    .nav-bar {
+      width: 375px;
+      background: white;
+      border-top: 1px solid var(--surface);
+      padding: 12px 8px 20px;
+      display: flex;
+      justify-content: space-around;
+      border-radius: 0 0 20px 20px;
+      box-shadow: 0 -2px 16px rgba(26,22,20,0.05);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 14px;
+    }
+
+    .nav-text {
+      font-family: var(--sans);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+    }
+
+    .nav-text.active { color: var(--accent); }
+    .nav-text.idle   { color: var(--faint); }
+  </style>
+</head>
+<body>
+
+  <!-- ═══ PAGE HEADER ═══════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="page-title">Perch</div>
+    <div class="page-badge">Design System</div>
+  </div>
+  <p class="page-sub">One poem, every morning. &nbsp;·&nbsp; Styles &nbsp;·&nbsp; v1.0 &nbsp;·&nbsp; February 2026</p>
+
+
+  <!-- ═══ 01 TYPOGRAPHY ════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">01 &nbsp; Typography</div>
+    <div class="type-stack">
+
+      <div class="type-row">
+        <div class="type-meta">
+          <div class="t-name">Display</div>
+          <div class="t-spec">Lora · 56px · 600<br>Line height 1.05<br>Tracking −1px</div>
+        </div>
+        <div class="t-display">One poem,<br>every morning.</div>
+      </div>
+
+      <div class="type-row">
+        <div class="type-meta">
+          <div class="t-name">Heading</div>
+          <div class="t-spec">Lora · 32px · 600<br>Line height 1.25</div>
+        </div>
+        <div class="t-heading">The Road Not Taken</div>
+      </div>
+
+      <div class="type-row">
+        <div class="type-meta">
+          <div class="t-name">Body</div>
+          <div class="t-spec">Lora · 18px · 400<br>Line height 1.75</div>
+        </div>
+        <div class="t-body">Each morning brings one poem to your door.</div>
+      </div>
+
+      <div class="type-row">
+        <div class="type-meta">
+          <div class="t-name">Caption</div>
+          <div class="t-spec">Inter · 13px · 400<br>Line height 1.5</div>
+        </div>
+        <div class="t-caption">February 26, 2026 &nbsp;·&nbsp; Robert Frost</div>
+      </div>
+
+      <div class="type-row">
+        <div class="type-meta">
+          <div class="t-name">Label</div>
+          <div class="t-spec">Inter · 11px · 600<br>Tracked 1.5px · UC</div>
+        </div>
+        <div class="t-label">Today's Poem</div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══ 02 COLOUR PALETTE ════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">02 &nbsp; Colour Palette</div>
+    <div class="swatch-row">
+
+      <div class="swatch">
+        <div class="swatch-color" style="background:#F5F0E8; border: 1px solid #E8E2D8;"></div>
+        <div class="swatch-info">
+          <div class="sw-name">Background</div>
+          <div class="sw-hex">#F5F0E8</div>
+          <div class="sw-use">App background — warm paper tone</div>
+        </div>
+      </div>
+
+      <div class="swatch">
+        <div class="swatch-color" style="background:#1A1614;"></div>
+        <div class="swatch-info">
+          <div class="sw-name">Ink</div>
+          <div class="sw-hex">#1A1614</div>
+          <div class="sw-use">Primary text, headings, icons</div>
+        </div>
+      </div>
+
+      <div class="swatch">
+        <div class="swatch-color" style="background:#2D4A3E;"></div>
+        <div class="swatch-info">
+          <div class="sw-name">Forest</div>
+          <div class="sw-hex">#2D4A3E</div>
+          <div class="sw-use">Accent · CTAs · links · active states</div>
+        </div>
+      </div>
+
+      <div class="swatch">
+        <div class="swatch-color" style="background:#C9A96E;"></div>
+        <div class="swatch-info">
+          <div class="sw-name">Amber</div>
+          <div class="sw-hex">#C9A96E</div>
+          <div class="sw-use">Favourites · highlights · interactive</div>
+        </div>
+      </div>
+
+      <div class="swatch">
+        <div class="swatch-color" style="background:#EDE8DF; border: 1px solid #E0D9CE;"></div>
+        <div class="swatch-info">
+          <div class="sw-name">Surface</div>
+          <div class="sw-hex">#EDE8DF</div>
+          <div class="sw-use">Cards · elevated surfaces</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══ 03 SPACING SCALE ═════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">03 &nbsp; Spacing Scale · 8px base grid</div>
+    <div class="spacing-row">
+
+      <div class="sp-item">
+        <div class="sp-block" style="width:8px; height:8px;"></div>
+        <div class="sp-label">xs</div>
+        <div class="sp-px">8px</div>
+      </div>
+
+      <div class="sp-item">
+        <div class="sp-block" style="width:16px; height:16px;"></div>
+        <div class="sp-label">sm</div>
+        <div class="sp-px">16px</div>
+      </div>
+
+      <div class="sp-item">
+        <div class="sp-block" style="width:24px; height:24px;"></div>
+        <div class="sp-label">md</div>
+        <div class="sp-px">24px</div>
+      </div>
+
+      <div class="sp-item">
+        <div class="sp-block" style="width:32px; height:32px;"></div>
+        <div class="sp-label">lg</div>
+        <div class="sp-px">32px</div>
+      </div>
+
+      <div class="sp-item">
+        <div class="sp-block" style="width:48px; height:48px;"></div>
+        <div class="sp-label">xl</div>
+        <div class="sp-px">48px</div>
+      </div>
+
+      <div class="sp-item">
+        <div class="sp-block" style="width:64px; height:64px;"></div>
+        <div class="sp-label">2xl</div>
+        <div class="sp-px">64px</div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══ 04 ICON STYLE REFERENCE ══════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">04 &nbsp; Icon Style Reference · Thin Line</div>
+    <div class="icon-row">
+
+      <!-- Bookmark -->
+      <div class="icon-chip">
+        <div class="icon-box">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1A1614" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+          </svg>
+        </div>
+        <div class="icon-name">Bookmark</div>
+      </div>
+
+      <!-- Heart -->
+      <div class="icon-chip">
+        <div class="icon-box">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1A1614" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+          </svg>
+        </div>
+        <div class="icon-name">Heart</div>
+      </div>
+
+      <!-- Calendar -->
+      <div class="icon-chip">
+        <div class="icon-box">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1A1614" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+        </div>
+        <div class="icon-name">Calendar</div>
+      </div>
+
+      <!-- Archive -->
+      <div class="icon-chip">
+        <div class="icon-box">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1A1614" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="21 8 21 21 3 21 3 8"/>
+            <rect x="1" y="3" width="22" height="5" rx="1"/>
+            <line x1="10" y1="12" x2="14" y2="12"/>
+          </svg>
+        </div>
+        <div class="icon-name">Archive</div>
+      </div>
+
+      <!-- Share -->
+      <div class="icon-chip">
+        <div class="icon-box">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1A1614" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="2.5"/>
+            <circle cx="6" cy="12" r="2.5"/>
+            <circle cx="18" cy="19" r="2.5"/>
+            <line x1="8.41" y1="13.53" x2="15.59" y2="17.47"/>
+            <line x1="15.58" y1="6.53" x2="8.42" y2="10.47"/>
+          </svg>
+        </div>
+        <div class="icon-name">Share</div>
+      </div>
+
+      <!-- Raven / Feather -->
+      <div class="icon-chip">
+        <div class="icon-box">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1A1614" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Raven: body -->
+            <path d="M12 4 C9 4, 6 6.5, 6 10 C6 13 8 15.5 10 17 L9 21"/>
+            <!-- Wing -->
+            <path d="M6 10 C4 8, 2 7, 2 5 C4 5, 6 6, 8 7"/>
+            <!-- Tail feathers -->
+            <path d="M10 17 C11 19, 13 20, 15 21"/>
+            <path d="M10 17 C11 18, 12 19, 11 21"/>
+            <!-- Beak -->
+            <path d="M12 4 L15 3 L14 5"/>
+            <!-- Eye -->
+            <circle cx="13" cy="6" r="0.5" fill="#1A1614"/>
+          </svg>
+        </div>
+        <div class="icon-name">Raven</div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══ 05 COMPONENTS ════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">05 &nbsp; Component Samples</div>
+
+    <!-- Row 1: Buttons -->
+    <div style="display:flex; gap:32px; margin-bottom:48px; align-items:flex-end;">
+
+      <div class="comp-block">
+        <div class="comp-label">Primary Button</div>
+        <button class="btn-primary">Read Today's Poem</button>
+      </div>
+
+      <div class="comp-block">
+        <div class="comp-label">Ghost Button</div>
+        <button class="btn-ghost">Browse Archive</button>
+      </div>
+
+    </div>
+
+    <!-- Row 2: Card + Nav -->
+    <div style="display:flex; gap:48px; align-items:flex-start; flex-wrap:wrap;">
+
+      <!-- Poem card -->
+      <div class="comp-block">
+        <div class="comp-label">Poem Card</div>
+        <div class="poem-card">
+          <div class="pc-date">February 26, 2026</div>
+          <div class="pc-title">The Road Not Taken</div>
+          <div class="pc-poet">Robert Frost</div>
+          <div class="pc-lines">
+            Two roads diverged in a yellow wood,<br>
+            And sorry I could not travel both
+          </div>
+          <div class="pc-footer">
+            <span class="pc-read">Read poem →</span>
+            <!-- Heart icon (amber, outline) -->
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9A96E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation bar -->
+      <div class="comp-block">
+        <div class="comp-label">Navigation Bar</div>
+        <div class="nav-bar">
+
+          <!-- Today (active) -->
+          <div class="nav-item">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2D4A3E" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+            <span class="nav-text active">Today</span>
+          </div>
+
+          <!-- Archive -->
+          <div class="nav-item">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="21 8 21 21 3 21 3 8"/>
+              <rect x="1" y="3" width="22" height="5" rx="1"/>
+              <line x1="10" y1="12" x2="14" y2="12"/>
+            </svg>
+            <span class="nav-text idle">Archive</span>
+          </div>
+
+          <!-- Favourites -->
+          <div class="nav-item">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+            </svg>
+            <span class="nav-text idle">Favourites</span>
+          </div>
+
+          <!-- Settings -->
+          <div class="nav-item">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+            </svg>
+            <span class="nav-text idle">Settings</span>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

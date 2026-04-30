@@ -1,0 +1,373 @@
+================================================================================
+SAMPLE POEMS (20 random selections)
+================================================================================
+
+
+================================================================================
+POEM 1
+Title: THE RECALL
+Author: Unknown
+Lines: 15 | Words: 147 | Confidence: 1.00
+--------------------------------------------------------------------------------
+The night was dark when she went away, and they slept.
+
+The night is dark now, and I call for her, "Come back, my
+darling; the world is asleep; and no one would know, if you came
+for a moment while stars are gazing at stars."
+
+She went away when the trees were in bud and the spring was
+young.
+
+Now the flowers are in high bloom and I call, "Come back, my
+darling.  The children gather and scatter flowers in reckless
+sport.  And if you come and take one little blossom no one will
+miss it."
+
+Those that used to play are playing still, so spendthrift is
+life.
+
+I listen to their chatter and call, "Come back, my darling, for
+mother's heart is full to the brim with love, and if you come to
+snatch only one little kiss from her no one will grudge it."
+
+================================================================================
+POEM 2
+Title: 277.
+Author: Omar Khayyam
+Lines: 5 | Words: 51 | Confidence: 0.80
+--------------------------------------------------------------------------------
+How long shall we be slaves to reason and to every
+    day? What matters it whether we remain a hundred
+    years in this world, or whether we dwell here but a day?
+    Go, bring some wine in a bowl before we are transformed
+    into pitchers in the workshop of some potter.
+
+================================================================================
+POEM 3
+Title: THE BRITISH BULL-DOG
+Author: Arthur Waugh
+Lines: 4 | Words: 37 | Confidence: 1.00
+--------------------------------------------------------------------------------
+You swing the gate; and there he stands to greet you,
+    With growl or grin, as you are strange or known:
+  According to your merits will he treat you--
+    An Englishman who loves and guards his own.
+
+================================================================================
+POEM 4
+Title: 1352
+Author: Unknown
+Lines: 4 | Words: 42 | Confidence: 0.80
+--------------------------------------------------------------------------------
+To kiss him then Margrave / Ruediger her did tell,
+And eke the royal Gibeke / and Sir Dietrich as well.
+Of highest knights a dozen / did Etzel's spouse embrace;
+Other knights full many / she greeted with a lesser grace.
+
+================================================================================
+POEM 5
+Title: LI
+Author: Unknown
+Lines: 4 | Words: 44 | Confidence: 0.90
+--------------------------------------------------------------------------------
+"Sir Rudeger," answer'd Gernot, "God's blessing wait on you
+    For all your gorgeous presents! your death I sore should rue,
+    Should that pure virtue perish, which ill the world can spare.
+    Your sword, which late you gave me, here by my side I wear.
+
+================================================================================
+POEM 6
+Title: AT THE BULGING UDDER TIME
+Author: Edwin Alfred Watrous
+Lines: 16 | Words: 98 | Confidence: 1.00
+--------------------------------------------------------------------------------
+Years have passed since I, an urchin,
+      Drove the Cow, so sleek and prime,
+    Down the path, where crows were perchin'
+      At the Bulging Udder Time.
+
+    Those were days well worth one's living,
+      When I watched, with joy sublime,
+    What the generous Cow was giving
+      At the Bulging Udder Time.
+
+    Later on, when we grew older,
+      Father gave us each a dime--
+    Me and Bill--to milk and _hold_ her,
+      At the Bulging Udder Time:
+
+    But, alas! we came to grieving:
+      Bill was kicked and smeared with grime,
+    And the Cow boo-booed on leaving--
+      "Come around some _udder_ time!"
+
+================================================================================
+POEM 7
+Title: LITTLE POEMS IN PROSE
+
+
+
+
+THE STRANGER.
+Author: Charles Baudelaire
+Lines: 14 | Words: 92 | Confidence: 1.00
+--------------------------------------------------------------------------------
+Tell me, enigmatic man, whom do you love best? Your father, your mother,
+your sister, or your brother?
+
+"I have neither father, nor mother, nor sister, nor brother."
+
+Your friends, then?
+
+"You use a word that until now has had no meaning for me."
+
+Your country?
+
+"I am ignorant of the latitude in which it is situated."
+
+Then Beauty?
+
+"Her I would love willingly, goddess and immortal."
+
+Gold?
+
+"I hate it as you hate your God."
+
+What, then, extraordinary stranger, do you love?
+
+"I love the clouds--the clouds that pass--yonder--the marvellous
+clouds."
+
+================================================================================
+POEM 8
+Title: XII.
+Author: Madison Julius Cawein
+Lines: 24 | Words: 121 | Confidence: 1.00
+--------------------------------------------------------------------------------
+When day dies, lone, forsaken,
+  And joy is kissed asleep;
+  When doubt's gray eyes awaken,
+  And love, with music taken
+  From hearts with sighings shaken,
+  Sits in the dusk to weep:
+
+  With ghostly lifted finger
+  What memory then shall rise?--
+  Of dark regret the bringer--
+  To tell the sorrowing singer
+  Of days whose echoes linger,
+  Till dawn unstars the skies.
+
+  When night is gone and, beaming,
+  Faith journeys forth to toil;
+  When hope's blue eyes wake gleaming,
+  And life is done with dreaming
+  The dreams that seem but seeming,
+  Within the world's turmoil:
+
+  Can we forget the presence
+  Of death who walks unseen?
+  Whose scythe casts shadowy crescents
+  Around life's glittering essence,
+  As lessens, slowly lessens,
+  The space that lies between.
+
+================================================================================
+POEM 9
+Title: IV
+
+O SLOW OF HEART
+Author: Various
+Lines: 6 | Words: 42 | Confidence: 1.00
+--------------------------------------------------------------------------------
+O slow of heart to believe!  Ought Christ not to
+have suffered these things and to enter into His Glory?
+
+Quicken, Lord, my fainting heart,
+Touch my eyes that they may see,
+Let me know Thee as Thou art.
+Life and Immortality.
+
+================================================================================
+POEM 10
+Title: 502
+Author: Unknown
+Lines: 4 | Words: 40 | Confidence: 0.80
+--------------------------------------------------------------------------------
+The giant and Alberich / straightway he unbound.
+Then ran Alberich quickly / where the knights he found.
+The warriors of Nibelung / he wakened full of fear.
+Quoth he: "Be up, ye heroes, / before Siegfried shall ye appear."
+
+================================================================================
+POEM 11
+Title: THE LARK NOW LEAVES HIS WAT'RY NEST.
+Author: Unknown
+Lines: 13 | Words: 93 | Confidence: 1.00
+--------------------------------------------------------------------------------
+The lark now leaves his wat'ry nest,
+      And climbing, shakes his dewy wings,
+    He takes your window for the east,
+      And to implore your light, he sings;
+    Awake, awake, the morn will never rise
+    Till she can dress her beauty at your eyes.
+
+    The merchant bows unto the seaman's star,
+      The ploughman from the sun his season takes;
+    But still the lover wonders what they are,
+      Who look for day before his mistress wakes.
+    Awake, awake, break through your veils of lawn,
+    Then draw your curtains, and begin the dawn.
+
+Sir William Davenant.
+
+================================================================================
+POEM 12
+Title: XXII
+Author: Unknown
+Lines: 4 | Words: 41 | Confidence: 1.00
+--------------------------------------------------------------------------------
+"Nay, do thyself thy message," the fierce Hungarians said,
+    "When we unto thy brother bring thee cold and dead
+    Then shall the man of Gunther the smart of sorrow know.
+    Thou here hast wrought King Etzel such grievous loss and woe."
+
+================================================================================
+POEM 13
+Title: 1537
+Author: Unknown
+Lines: 4 | Words: 43 | Confidence: 0.80
+--------------------------------------------------------------------------------
+Spake one: "Well may ye journey / to Etzel's country.
+Thereto my troth I give thee / in full security
+That ne'er in any kingdom / might high guests receive
+Such honors as there wait you, / --this may ye in sooth believe."
+
+================================================================================
+POEM 14
+Title: 1482
+Author: Unknown
+Lines: 4 | Words: 43 | Confidence: 0.80
+--------------------------------------------------------------------------------
+Shields well-wrought and saddles, / with all the mickle gear
+That into Etzel's country / the warriors should wear,
+The same was now made ready / for many a knight full keen.
+The messengers of Kriemhild / before King Gunther soon were seen.
+
+================================================================================
+POEM 15
+Title: HEROES SERVED.
+Author: Unknown
+Lines: 12 | Words: 72 | Confidence: 1.00
+--------------------------------------------------------------------------------
+UPON the silent Danube’s shore,
+      When ev’ning wastes, ’tis sweet to see
+   (Their golden wine cups flowing o’er);
+      Our heroes in their revelry.
+
+   A youthful beauty pours the wine,
+      And each will pledge a cup to her;
+   And each of charms that seem divine,
+      Would fain become a worshiper.
+
+   “Nay! heroes, nay!” the virgin cried,
+      “My service—not my love—I give:
+   For one alone—for none beside:
+      For one alone I love and live.”
+
+================================================================================
+POEM 16
+Title: II.
+
+LOVE'S HUMILITY.
+Author: Emily Dickinson
+Lines: 12 | Words: 54 | Confidence: 1.00
+--------------------------------------------------------------------------------
+My worthiness is all my doubt,
+  His merit all my fear,
+Contrasting which, my qualities
+  Do lowlier appear;
+
+Lest I should insufficient prove
+  For his beloved need,
+The chiefest apprehension
+  Within my loving creed.
+
+So I, the undivine abode
+  Of his elect content,
+Conform my soul as 't were a church
+  Unto her sacrament.
+
+================================================================================
+POEM 17
+Title: 664
+Author: Unknown
+Lines: 4 | Words: 45 | Confidence: 0.80
+--------------------------------------------------------------------------------
+Well wist he what he would there; / so bade he thence be gone
+Ladies and maids-in-waiting. / And when that was done,
+Himself the mighty monarch / fast did lock the door:
+Two bolts all wrought securely / he quickly shoved the same before.
+
+================================================================================
+POEM 18
+Title: LI.
+
+THE BLUE JAY.
+Author: Emily Dickinson
+Lines: 24 | Words: 109 | Confidence: 1.00
+--------------------------------------------------------------------------------
+No brigadier throughout the year
+So civic as the jay.
+A neighbor and a warrior too,
+With shrill felicity
+
+Pursuing winds that censure us
+A February day,
+The brother of the universe
+Was never blown away.
+
+The snow and he are intimate;
+I 've often seen them play
+When heaven looked upon us all
+With such severity,
+
+I felt apology were due
+To an insulted sky,
+Whose pompous frown was nutriment
+To their temerity.
+
+The pillow of this daring head
+Is pungent evergreens;
+His larder -- terse and militant --
+Unknown, refreshing things;
+
+His character a tonic,
+His future a dispute;
+Unfair an immortality
+That leaves this neighbor out.
+
+================================================================================
+POEM 19
+Title: XXXIV
+Author: Unknown
+Lines: 4 | Words: 42 | Confidence: 0.90
+--------------------------------------------------------------------------------
+Nine days in mirth and feasting the envoys needs must stay.
+    At length the active warriors could brook no more delay.
+    Again would they ride homeward; on that their minds were bent
+    In th' interval King Siegfried for his friends had sent.
+
+================================================================================
+POEM 20
+Title: FAUST
+Author: Johann Wolfgang von Goethe
+Lines: 5 | Words: 36 | Confidence: 1.00
+--------------------------------------------------------------------------------
+Come, follow me! My darling, be more bold:
+I'll clasp thee, soon, with warmth a thousand-fold;
+But follow now! 'Tis all I beg of thee.
+
+MARGARET (_turning to him_)
+
+And is it thou? Thou, surely, certainly?

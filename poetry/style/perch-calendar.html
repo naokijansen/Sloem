@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perch — Calendar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
+  <style>
+    :root {
+      --bg:        #F5F0E8;
+      --ink:       #1A1614;
+      --accent:    #2D4A3E;
+      --highlight: #C9A96E;
+      --surface:   #EDE8DF;
+      --muted:     #6B5F56;
+      --faint:     #9B8E85;
+      --serif:     'Lora', Georgia, 'Times New Roman', serif;
+      --sans:      'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #C8C3BB;
+      padding: 64px;
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      min-width: max-content;
+      gap: 0;
+    }
+
+    /* ─── FRAME WRAPPER ───────────────────────────── */
+    .fw {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      margin-right: 48px;
+    }
+    .fw:last-child { margin-right: 0; }
+
+    .fl {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #7A746C;
+    }
+
+    /* ─── PHONE FRAME ─────────────────────────────── */
+    .phone {
+      width: 390px;
+      height: 844px;
+      background: var(--bg);
+      border-radius: 40px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow:
+        0 0 0 1px rgba(0,0,0,0.10),
+        0 24px 64px rgba(0,0,0,0.20),
+        0 8px 20px rgba(0,0,0,0.12);
+    }
+
+    /* ─── TOP BAR (56px) ──────────────────────────── */
+    .top-bar {
+      height: 56px;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .top-bar-title {
+      font-family: var(--serif);
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    /* ─── CALENDAR SECTION ────────────────────────── */
+    .cal-section {
+      padding: 24px 32px 0;
+      flex-shrink: 0;
+    }
+
+    /* Day labels row */
+    .day-labels {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      margin-bottom: 6px;
+    }
+
+    .day-lbl {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: rgba(26, 22, 20, 0.40);
+      text-align: center;
+      padding: 6px 0 8px;
+    }
+
+    /* Calendar grid */
+    .cal-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .week-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+    }
+
+    /* Day cell — 44×44px centered within its column */
+    .day-cell {
+      height: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .day-num {
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .day-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Day states */
+    .d-past-poem   .day-num { color: rgba(26, 22, 20, 0.80); }
+    .d-past-quiet  .day-num { color: rgba(26, 22, 20, 0.15); }
+    .d-future      .day-num { color: rgba(26, 22, 20, 0.20); }
+    .d-empty       .day-num { color: transparent; }
+
+    /* Today — 36px Forest circle */
+    .d-today {
+      width: 36px;
+      height: 36px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 600;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    /* ─── MONTH NAVIGATION ────────────────────────── */
+    .month-nav {
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .month-nav-prev {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .month-nav-label {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.5;
+      color: rgba(26, 22, 20, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* ─── POEM PREVIEW STRIP ──────────────────────── */
+    .poem-preview {
+      margin: 4px 32px 0;
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: 0 2px 16px rgba(26, 22, 20, 0.10);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .preview-meta {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--muted);
+      margin-bottom: 6px;
+      padding-right: 28px; /* room for bookmark */
+    }
+
+    .preview-title {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .preview-lines {
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 400;
+      line-height: 1.75;
+      color: rgba(26, 22, 20, 0.85);
+      margin-bottom: 14px;
+    }
+
+    .preview-link {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .preview-bookmark {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+    }
+
+    /* ─── SPACER ──────────────────────────────────── */
+    .spacer { flex: 1; }
+
+    /* ─── BOTTOM NAV ──────────────────────────────── */
+    .bottom-nav {
+      height: 84px;
+      background: white;
+      border-top: 1px solid var(--surface);
+      padding: 10px 8px 20px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 14px;
+    }
+
+    .nav-txt        { font-family: var(--sans); font-size: 10px; font-weight: 500; letter-spacing: 0.3px; }
+    .nav-txt.active { color: var(--accent); }
+    .nav-txt.idle   { color: var(--faint); }
+
+    /* ─── PAYWALL OVERLAY ─────────────────────────── */
+    .paywall-overlay {
+      position: absolute;
+      /* starts at ~40% down the calendar = top-bar 56 + cal-pad 24 + labels 32 + rows 1-2 (48+46=94) ≈ 206 */
+      top: 206px;
+      left: 0;
+      right: 0;
+      bottom: 84px; /* sit above the nav bar */
+      background: linear-gradient(
+        to bottom,
+        rgba(245, 240, 232, 0)   0%,
+        rgba(245, 240, 232, 0.88) 22%,
+        rgba(245, 240, 232, 0.97) 38%,
+        rgba(245, 240, 232, 0.97) 100%
+      );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 32px;
+    }
+
+    /* Paywall card */
+    .paywall-card {
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      box-shadow: 0 4px 32px rgba(26, 22, 20, 0.13);
+      width: 100%;
+    }
+
+    .paywall-icon { margin: 0 auto 16px; }
+
+    .paywall-heading {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .paywall-body {
+      font-family: var(--serif);
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.65;
+      color: rgba(26, 22, 20, 0.70);
+      margin-bottom: 20px;
+    }
+
+    .btn-primary {
+      display: block;
+      width: 100%;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      padding: 13px 0;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 100px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .btn-ghost-link {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--faint);
+      display: block;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ════════════════════════════════════════════════
+       FRAME 1 — Calendar/01 – Current Month
+       February 2026 · Free user · Feb 26 selected
+  ════════════════════════════════════════════════ -->
+  <div class="fw">
+    <div class="fl">Calendar/01 – Current Month</div>
+    <div class="phone">
+
+      <!-- Top bar -->
+      <div class="top-bar">
+        <!-- Back chevron -->
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.60)" stroke-width="1.5"
+             stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        <div class="top-bar-title">February 2026</div>
+        <div style="width:20px;"></div>
+      </div>
+
+      <!-- Calendar: February 2026
+           Feb 1 = Sunday → Mon-Sun grid, col 7
+           App installed Feb 3 — dots from Feb 3–25
+           Today = Feb 26 (Thu = col 4 in week 5)
+           Future = Feb 27–28 -->
+      <div class="cal-section">
+
+        <div class="day-labels">
+          <div class="day-lbl">Mon</div>
+          <div class="day-lbl">Tue</div>
+          <div class="day-lbl">Wed</div>
+          <div class="day-lbl">Thu</div>
+          <div class="day-lbl">Fri</div>
+          <div class="day-lbl">Sat</div>
+          <div class="day-lbl">Sun</div>
+        </div>
+
+        <div class="cal-grid">
+
+          <!-- Week 1: _ _ _ _ _ _ 1 -->
+          <div class="week-row">
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">1</span></div>
+          </div>
+
+          <!-- Week 2: 2 (quiet) · 3–8 (dots) -->
+          <div class="week-row">
+            <div class="day-cell d-past-quiet"><span class="day-num">2</span></div>
+            <div class="day-cell d-past-poem"><span class="day-num">3</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">4</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">5</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">6</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">7</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">8</span><div class="day-dot"></div></div>
+          </div>
+
+          <!-- Week 3: 9–15 (dots) -->
+          <div class="week-row">
+            <div class="day-cell d-past-poem"><span class="day-num">9</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">10</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">11</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">12</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">13</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">14</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">15</span><div class="day-dot"></div></div>
+          </div>
+
+          <!-- Week 4: 16–22 (dots) -->
+          <div class="week-row">
+            <div class="day-cell d-past-poem"><span class="day-num">16</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">17</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">18</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">19</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">20</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">21</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">22</span><div class="day-dot"></div></div>
+          </div>
+
+          <!-- Week 5: 23–25 (dots) · 26 today · 27–28 future -->
+          <div class="week-row">
+            <div class="day-cell d-past-poem"><span class="day-num">23</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">24</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">25</span><div class="day-dot"></div></div>
+            <!-- Today -->
+            <div class="day-cell"><div class="d-today">26</div></div>
+            <div class="day-cell d-future"><span class="day-num">27</span></div>
+            <div class="day-cell d-future"><span class="day-num">28</span></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Month navigation -->
+      <div class="month-nav">
+        <div class="month-nav-prev">
+          <!-- Left arrow -->
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="rgba(26,22,20,0.35)" stroke-width="1.5"
+               stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <div class="month-nav-label">
+            January 2026
+            <!-- Lock icon — paywall for free user -->
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                 stroke="rgba(26,22,20,0.35)" stroke-width="1.5"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0110 0v4"/>
+            </svg>
+          </div>
+        </div>
+        <!-- Right arrow — no future months, fully greyed -->
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.18)" stroke-width="1.5"
+             stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </div>
+
+      <!-- Poem preview: Feb 26 selected -->
+      <div class="poem-preview">
+        <div class="preview-bookmark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="rgba(26,22,20,0.38)" stroke-width="1.3"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+          </svg>
+        </div>
+        <div class="preview-meta">February 26, 2026 · Robert Frost</div>
+        <div class="preview-title">The Road Not Taken</div>
+        <div class="preview-lines">
+          Two roads diverged in a yellow wood,<br>
+          And sorry I could not travel both
+        </div>
+        <div class="preview-link">Open poem →</div>
+      </div>
+
+      <div class="spacer"></div>
+
+      <!-- Bottom nav — Calendar active -->
+      <div class="bottom-nav">
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <span class="nav-txt idle">Today</span>
+        </div>
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="21 8 21 21 3 21 3 8"/>
+            <rect x="1" y="3" width="22" height="5" rx="1"/>
+            <line x1="10" y1="12" x2="14" y2="12"/>
+          </svg>
+          <span class="nav-txt idle">Archive</span>
+        </div>
+        <!-- Calendar — active -->
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2D4A3E" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span class="nav-txt active">Calendar</span>
+        </div>
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+          </svg>
+          <span class="nav-txt idle">Saved</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ════════════════════════════════════════════════
+       FRAME 2 — Calendar/02 – Paywall
+       January 2026 · All days quiet · Soft paywall
+  ════════════════════════════════════════════════ -->
+  <div class="fw">
+    <div class="fl">Calendar/02 – Paywall</div>
+    <div class="phone">
+
+      <!-- Top bar -->
+      <div class="top-bar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.60)" stroke-width="1.5"
+             stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        <div class="top-bar-title">January 2026</div>
+        <div style="width:20px;"></div>
+      </div>
+
+      <!-- Calendar: January 2026
+           Jan 1 = Thursday → col 4 in Mon-Sun grid
+           All days very quiet (Ink 15%) — no app installed -->
+      <div class="cal-section">
+
+        <div class="day-labels">
+          <div class="day-lbl">Mon</div>
+          <div class="day-lbl">Tue</div>
+          <div class="day-lbl">Wed</div>
+          <div class="day-lbl">Thu</div>
+          <div class="day-lbl">Fri</div>
+          <div class="day-lbl">Sat</div>
+          <div class="day-lbl">Sun</div>
+        </div>
+
+        <div class="cal-grid">
+
+          <!-- Week 1: _ _ _ 1 2 3 4 -->
+          <div class="week-row">
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">1</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">2</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">3</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">4</span></div>
+          </div>
+
+          <!-- Week 2: 5–11 -->
+          <div class="week-row">
+            <div class="day-cell d-past-quiet"><span class="day-num">5</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">6</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">7</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">8</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">9</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">10</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">11</span></div>
+          </div>
+
+          <!-- Week 3: 12–18 -->
+          <div class="week-row">
+            <div class="day-cell d-past-quiet"><span class="day-num">12</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">13</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">14</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">15</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">16</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">17</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">18</span></div>
+          </div>
+
+          <!-- Week 4: 19–25 -->
+          <div class="week-row">
+            <div class="day-cell d-past-quiet"><span class="day-num">19</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">20</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">21</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">22</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">23</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">24</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">25</span></div>
+          </div>
+
+          <!-- Week 5: 26–31 _ -->
+          <div class="week-row">
+            <div class="day-cell d-past-quiet"><span class="day-num">26</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">27</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">28</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">29</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">30</span></div>
+            <div class="day-cell d-past-quiet"><span class="day-num">31</span></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Month navigation (behind overlay) -->
+      <div class="month-nav">
+        <div class="month-nav-prev">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="rgba(26,22,20,0.35)" stroke-width="1.5"
+               stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <div class="month-nav-label">
+            December 2025
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                 stroke="rgba(26,22,20,0.35)" stroke-width="1.5"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0110 0v4"/>
+            </svg>
+          </div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.35)" stroke-width="1.5"
+             stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </div>
+
+      <div class="spacer"></div>
+
+      <!-- Bottom nav — Calendar active -->
+      <div class="bottom-nav">
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <span class="nav-txt idle">Today</span>
+        </div>
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="21 8 21 21 3 21 3 8"/>
+            <rect x="1" y="3" width="22" height="5" rx="1"/>
+            <line x1="10" y1="12" x2="14" y2="12"/>
+          </svg>
+          <span class="nav-txt idle">Archive</span>
+        </div>
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2D4A3E" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span class="nav-txt active">Calendar</span>
+        </div>
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+          </svg>
+          <span class="nav-txt idle">Saved</span>
+        </div>
+      </div>
+
+      <!-- ── Paywall overlay — covers bottom ~60% of calendar upward ── -->
+      <div class="paywall-overlay">
+        <div class="paywall-card">
+          <!-- Forest green raven icon -->
+          <div class="paywall-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"
+                 stroke="#2D4A3E" stroke-width="1.2"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4 C9 4, 6 6.5, 6 10 C6 13 8 15.5 10 17 L9 21"/>
+              <path d="M6 10 C4 8, 2 7, 2 5 C4 5, 6 6, 8 7"/>
+              <path d="M10 17 C11 19, 13 20, 15 21"/>
+              <path d="M10 17 C11 18, 12 19, 11 21"/>
+              <path d="M12 4 L15 3 L14 5"/>
+              <circle cx="13" cy="6" r="0.5" fill="#2D4A3E"/>
+            </svg>
+          </div>
+          <div class="paywall-heading">Your poem diary</div>
+          <div class="paywall-body">Every poem you've ever received, waiting for you. Upgrade to unlock your full history.</div>
+          <div class="btn-primary">Unlock full archive</div>
+          <div class="btn-ghost-link">Maybe later</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ════════════════════════════════════════════════
+       FRAME 3 — Calendar/03 – Paid Access
+       January 2026 · All months accessible · Jan 14 selected
+  ════════════════════════════════════════════════ -->
+  <div class="fw">
+    <div class="fl">Calendar/03 – Paid Access</div>
+    <div class="phone">
+
+      <!-- Top bar -->
+      <div class="top-bar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="rgba(26,22,20,0.60)" stroke-width="1.5"
+             stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        <div class="top-bar-title">January 2026</div>
+        <div style="width:20px;"></div>
+      </div>
+
+      <!-- Calendar: January 2026 · Paid — all days fully visible with dots -->
+      <div class="cal-section">
+
+        <div class="day-labels">
+          <div class="day-lbl">Mon</div>
+          <div class="day-lbl">Tue</div>
+          <div class="day-lbl">Wed</div>
+          <div class="day-lbl">Thu</div>
+          <div class="day-lbl">Fri</div>
+          <div class="day-lbl">Sat</div>
+          <div class="day-lbl">Sun</div>
+        </div>
+
+        <div class="cal-grid">
+
+          <!-- Week 1: _ _ _ 1 2 3 4 -->
+          <div class="week-row">
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+            <div class="day-cell d-past-poem"><span class="day-num">1</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">2</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">3</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">4</span><div class="day-dot"></div></div>
+          </div>
+
+          <!-- Week 2: 5–11 -->
+          <div class="week-row">
+            <div class="day-cell d-past-poem"><span class="day-num">5</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">6</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">7</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">8</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">9</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">10</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">11</span><div class="day-dot"></div></div>
+          </div>
+
+          <!-- Week 3: 12–18 (Jan 14 selected — subtle ring highlight) -->
+          <div class="week-row">
+            <div class="day-cell d-past-poem"><span class="day-num">12</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">13</span><div class="day-dot"></div></div>
+            <!-- Jan 14 selected: light Forest ring -->
+            <div class="day-cell" style="position:relative;">
+              <div style="width:36px;height:36px;border-radius:50%;border:1.5px solid #2D4A3E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">
+                <span class="day-num" style="color:rgba(26,22,20,0.80);">14</span>
+                <div class="day-dot"></div>
+              </div>
+            </div>
+            <div class="day-cell d-past-poem"><span class="day-num">15</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">16</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">17</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">18</span><div class="day-dot"></div></div>
+          </div>
+
+          <!-- Week 4: 19–25 -->
+          <div class="week-row">
+            <div class="day-cell d-past-poem"><span class="day-num">19</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">20</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">21</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">22</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">23</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">24</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">25</span><div class="day-dot"></div></div>
+          </div>
+
+          <!-- Week 5: 26–31 _ -->
+          <div class="week-row">
+            <div class="day-cell d-past-poem"><span class="day-num">26</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">27</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">28</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">29</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">30</span><div class="day-dot"></div></div>
+            <div class="day-cell d-past-poem"><span class="day-num">31</span><div class="day-dot"></div></div>
+            <div class="day-cell d-empty"><span class="day-num"></span></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Month navigation — no lock icon (paid user) -->
+      <div class="month-nav">
+        <div class="month-nav-prev">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="rgba(26,22,20,0.35)" stroke-width="1.5"
+               stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <div class="month-nav-label">December 2025</div>
+        </div>
+        <!-- Right arrow — navigates to February -->
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="month-nav-label">February 2026</div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="rgba(26,22,20,0.35)" stroke-width="1.5"
+               stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Poem preview: Jan 14 selected -->
+      <div class="poem-preview">
+        <div class="preview-bookmark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="rgba(26,22,20,0.38)" stroke-width="1.3"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+          </svg>
+        </div>
+        <div class="preview-meta">January 14, 2026 · Emily Dickinson</div>
+        <div class="preview-title">Hope is the thing with feathers</div>
+        <div class="preview-lines">
+          Hope is the thing with feathers<br>
+          That perches in the soul
+        </div>
+        <div class="preview-link">Open poem →</div>
+      </div>
+
+      <div class="spacer"></div>
+
+      <!-- Bottom nav — Calendar active -->
+      <div class="bottom-nav">
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <span class="nav-txt idle">Today</span>
+        </div>
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="21 8 21 21 3 21 3 8"/>
+            <rect x="1" y="3" width="22" height="5" rx="1"/>
+            <line x1="10" y1="12" x2="14" y2="12"/>
+          </svg>
+          <span class="nav-txt idle">Archive</span>
+        </div>
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2D4A3E" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span class="nav-txt active">Calendar</span>
+        </div>
+        <div class="nav-item">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B8E85" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+          </svg>
+          <span class="nav-txt idle">Saved</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,702 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<poetry_extraction_problem id="2">
+  <title>Inadequate Gutenberg Boilerplate Detection and Removal</title>
+  
+  <evidence>
+    <symptom type="false_positive">
+      <description>Biographical notes extracted as poems</description>
+      <example>John Ramsay was born in Kilmarnock in 1802 and showed early talent for verse composition. His first collection appeared in 1825.</example>
+      <reason>Short, line-broken biographical paragraphs pass length filters</reason>
+    </symptom>
+    
+    <symptom type="false_positive">
+      <description>Table of Contents entries extracted as poems</description>
+      <example>
+        CONTENTS
+        
+        I. Morning Song
+        II. Evening Lament
+        III. The Wanderer
+        IV. Home Again
+      </example>
+      <reason>Roman numerals + titles = short lines that look like verse</reason>
+    </symptom>
+    
+    <symptom type="false_positive">
+      <description>Illustration captions and editorial notes</description>
+      <example>
+        [Illustration: The poet in his youth]
+        
+        Editor's Note: This version follows
+        the 1842 edition with minor
+        corrections for clarity.
+      </example>
+      <reason>Bracketed text and editorial formatting mimics poetry structure</reason>
+    </symptom>
+    
+    <symptom type="inconsistent_markers">
+      <gutenberg_variations>
+        - "*** START OF THIS PROJECT GUTENBERG EBOOK [TITLE] ***" (modern)
+        - "*** START OF THE PROJECT GUTENBERG EBOOK [TITLE] ***" (variant)
+        - "*END*THE SMALL PRINT! FOR PUBLIC DOMAIN ETEXTS*" (pre-1990s)
+        - "START OF PROJECT GUTENBERG" (no asterisks, early format)
+        - Multiple "START" markers in same file (header + individual sections)
+        - "End of the Project Gutenberg EBook" vs "END OF THIS PROJECT GUTENBERG EBOOK"
+      </gutenberg_variations>
+      <consequence>Simple "*** START OF" regex misses 30-40% of variations</consequence>
+    </symptom>
+    
+    <symptom type="embedded_metadata">
+      <examples>
+        - Footnotes: "[1] This poem was written during the author's exile."
+        - Biographical sketches preceding poem collections
+        - Translator's notes interspersed with translations
+        - Historical context sections between poem groups
+        - Appendices with "Poems on Similar Themes"
+      </examples>
+      <problem>All appear AFTER the START marker and use same typography</problem>
+    </symptom>
+  </evidence>
+  
+  <root_cause>
+    <primary_issue>
+      V1 assumes clean binary boundary: everything before "*** START OF" = bad, everything after = good
+    </primary_issue>
+    
+    <reality>
+      <temporal_variations>
+        Project Gutenberg has evolved over 50+ years (1971-present):
+        - 1971-1990s: Minimal standardization, varied formats
+        - 1990s-2000s: Introduction of standard headers/footers
+        - 2000s-2010s: Multiple header format changes
+        - 2010s-present: Current format with variations for legacy files
+      </temporal_variations>
+      
+      <structural_complexity>
+        Books contain legitimate non-poetry content:
+        - Front matter: prefaces, dedications, introductions
+        - Interstitial matter: section breaks, notes, commentary
+        - Back matter: appendices, glossaries, indexes, biographical sketches
+        - Embedded metadata: publication history, textual variants
+      </structural_complexity>
+      
+      <typography_paradox>
+        Editorial content intentionally mimics poetry formatting:
+        - Short lines for readability
+        - Numbered/bulleted lists look like stanzas
+        - Centered text for section headers
+        - Indentation for hierarchical structure
+        Result: Indistinguishable from actual verse using simple heuristics
+      </typography_paradox>
+    </reality>
+    
+    <cascade_effect>
+      <step1>V1 strips obvious "*** START OF" boilerplate</step1>
+      <step2>Leaves 70%+ of remaining text as mixed poetry/prose/metadata</step2>
+      <step3>Length-based filters can't distinguish short prose from verse</step3>
+      <step4>Editorial notes, TOCs, and biographies flood extraction results</step4>
+      <step5>Manual review becomes impractical at scale</step5>
+      <impact>Precision drops from hoped-for 95%+ to actual 40-60%</impact>
+    </cascade_effect>
+  </root_cause>
+  
+  <failed_v1_approach>
+    <implementation>
+      # V1 Pseudo-code
+      def strip_gutenberg_boilerplate(text):
+          # Find start marker
+          start_match = re.search(r'\*\*\* START OF', text)
+          if start_match:
+              text = text[start_match.end():]
+          
+          # Find end marker  
+          end_match = re.search(r'\*\*\* END OF', text)
+          if end_match:
+              text = text[:end_match.start()]
+          
+          return text
+    </implementation>
+    
+    <why_it_fails>
+      <reason id="1">Regex too specific - misses format variations</reason>
+      <reason id="2">No handling of multiple START markers</reason>
+      <reason id="3">Doesn't remove front/back matter within boundaries</reason>
+      <reason id="4">No detection of non-Gutenberg boilerplate (publisher ads, etc.)</reason>
+      <reason id="5">Assumes everything between markers is extractable</reason>
+    </why_it_fails>
+  </failed_v1_approach>
+  
+  <v2_solution>
+    <philosophy>
+      Multi-stage progressive filtering: Each stage removes a category of non-poetry content
+      Order matters: Remove obvious boilerplate first, then detect content regions
+    </philosophy>
+    
+    <stage id="1" name="Robust Gutenberg Marker Detection">
+      <goal>Handle all Gutenberg format variations across 50 years</goal>
+      
+      <start_patterns>
+        <pattern priority="1">r'\*{3,}\s*START OF (THIS |THE )?PROJECT GUTENBERG'</pattern>
+        <pattern priority="2">r'START OF (THIS |THE )?PROJECT GUTENBERG'</pattern>
+        <pattern priority="3">r'\*+\s*END\s*\*+\s*THE SMALL PRINT'</pattern>
+        <pattern priority="4">r'<<THIS ELECTRONIC VERSION OF'</pattern>
+      </start_patterns>
+      
+      <end_patterns>
+        <pattern priority="1">r'\*{3,}\s*END OF (THIS |THE )?PROJECT GUTENBERG'</pattern>
+        <pattern priority="2">r'END OF (THIS |THE )?PROJECT GUTENBERG'</pattern>
+        <pattern priority="3">r'End of (Project Gutenberg|the Project Gutenberg)'</pattern>
+      </end_patterns>
+      
+      <multi_marker_handling>
+        If multiple START markers found:
+        1. Take the LAST occurrence (most likely to precede actual content)
+        2. Verify by checking if substantial text (>1000 chars) follows
+        3. If not, fall back to second-to-last marker
+      </multi_marker_handling>
+      
+      <fallback_strategy>
+        If no markers found:
+        1. Look for "CHAPTER", "BOOK", or "SECTION" headers
+        2. Assume content starts at first such header
+        3. Mark file for manual review (low confidence)
+      </fallback_strategy>
+    </stage>
+    
+    <stage id="2" name="Front Matter Removal">
+      <goal>Strip prefaces, introductions, TOCs appearing after Gutenberg header</goal>
+      
+      <detection_markers>
+        <marker type="toc">
+          <patterns>
+            - r'^CONTENTS?$' (case-insensitive, full line)
+            - r'^TABLE OF CONTENTS$'
+            - Followed by: numbered/bulleted list pattern
+          </patterns>
+          <action>Remove from marker until next major section header or 50+ blank lines</action>
+        </marker>
+        
+        <marker type="preface">
+          <patterns>
+            - r'^(PREFACE|FOREWORD|INTRODUCTION|DEDICATION)$'
+            - r'^(AUTHOR\'S NOTE|TRANSLATOR\'S NOTE|EDITOR\'S NOTE)$'
+          </patterns>
+          <heuristic>Dense prose paragraphs (avg line length >60 chars)</heuristic>
+          <action>Remove entire section until next major header</action>
+        </marker>
+        
+        <marker type="biographical">
+          <patterns>
+            - r'^(BIOGRAPHICAL|LIFE OF|ABOUT THE)'
+            - Content contains: "born in", "died in", "educated at", "published"
+          </patterns>
+          <action>Remove entire section</action>
+        </marker>
+      </detection_markers>
+      
+      <section_boundary_detection>
+        Major section headers identified by:
+        1. All-caps line
+        2. Preceded and followed by 2+ blank lines
+        3. Length &lt; 50 characters
+        4. Contains no punctuation (except colons)
+        Example: "    BOOK I    " or "EARLY POEMS"
+      </section_boundary_detection>
+    </stage>
+    
+    <stage id="3" name="Back Matter Removal">
+      <goal>Strip appendices, notes, glossaries at end of text</goal>
+      
+      <detection_markers>
+        <marker type="appendix">
+          <patterns>
+            - r'^APPENDIX'
+            - r'^NOTES?$'
+            - r'^GLOSSARY'
+            - r'^INDEX'
+            - r'^BIBLIOGRAPHY'
+          </patterns>
+          <action>Remove from marker to end of file</action>
+        </marker>
+        
+        <marker type="advertisement">
+          <patterns>
+            - r'OTHER BOOKS? BY|WORKS? BY THE SAME AUTHOR'
+            - r'PUBLISHED BY|ANNOUNCEMENT'
+          </patterns>
+          <action>Remove from marker to end</action>
+        </marker>
+        
+        <marker type="contextual">
+          <heuristic>
+            If final 20% of text has:
+            - Prose paragraph ratio > 0.8
+            - AND contains 5+ references to "page", "chapter", "volume"
+            - AND no clear poem structure
+            Then: Likely notes/index, remove entirely
+          </heuristic>
+        </marker>
+      </detection_markers>
+    </stage>
+    
+    <stage id="4" name="Inline Annotation Removal">
+      <goal>Remove bracketed annotations, footnotes, editorial marks within content</goal>
+      
+      <patterns>
+        <pattern type="illustration">
+          <regex>r'\[Illustration:.*?\]'</regex>
+          <multiline>r'\[Illustration:.*?\n(?:.*?\n)*?\]'</multiline>
+          <action>Remove completely</action>
+        </pattern>
+        
+        <pattern type="footnote_marker">
+          <regex>r'\[\d+\]'</regex>
+          <action>Remove marker only</action>
+        </pattern>
+        
+        <pattern type="footnote_text">
+          <detection>
+            Line starts with [1], [2], etc.
+            Followed by prose explanation
+          </detection>
+          <action>Remove entire footnote paragraph</action>
+        </pattern>
+        
+        <pattern type="editorial">
+          <regex>r'\[Ed(itor)?\.?:.*?\]'</regex>
+          <regex>r'\[Tr(anslator)?\.?:.*?\]'</regex>
+          <action>Remove completely</action>
+        </pattern>
+        
+        <pattern type="page_numbers">
+          <regex>r'\[p(age|g)\.?\s*\d+\]'</regex>
+          <action>Remove completely</action>
+        </pattern>
+      </patterns>
+    </stage>
+    
+    <stage id="5" name="Content Type Classification">
+      <goal>For each remaining text block, classify as POEM vs PROSE vs METADATA</goal>
+      
+      <classifier>
+        <input>Text block (separated by 2+ blank lines)</input>
+        <output>
+          - POEM (confidence score)
+          - PROSE (confidence score)
+          - METADATA (confidence score)
+        </output>
+      </classifier>
+      
+      <features>
+        <feature name="line_length_distribution">
+          <poem_signal>High variance, bimodal distribution</poem_signal>
+          <prose_signal>Low variance, centered around 65-75 chars</prose_signal>
+          <calculation>
+            variance = np.var([len(line) for line in lines])
+            if variance &lt; 100: score_prose += 0.3
+            if variance > 300: score_poem += 0.3
+          </calculation>
+        </feature>
+        
+        <feature name="sentence_completeness">
+          <poem_signal>Many fragments, sentence boundaries span lines</poem_signal>
+          <prose_signal>Complete sentences within lines or paragraphs</prose_signal>
+          <calculation>
+            sentences = nltk.sent_tokenize(text)
+            complete_sentences = count_sentences_with_subject_and_verb(sentences)
+            completeness_ratio = complete_sentences / len(sentences)
+            if completeness_ratio > 0.8: score_prose += 0.4
+          </calculation>
+        </feature>
+        
+        <feature name="line_initial_capitalization">
+          <poem_signal>Most lines start with capital (traditional poetry)</poem_signal>
+          <prose_signal>Only sentence-initial capitals</prose_signal>
+          <calculation>
+            cap_ratio = count_lines_starting_with_capital() / line_count
+            if cap_ratio > 0.8: score_poem += 0.2
+            if cap_ratio &lt; 0.3: score_prose += 0.2
+          </calculation>
+        </feature>
+        
+        <feature name="metadata_markers">
+          <indicators>
+            - Contains "born in", "died", "published", "edition"
+            - Contains "see page", "chapter", "volume", "cf."
+            - Contains "note:", "N.B.", "viz.", "i.e."
+            - Starts with digits or roman numerals only
+          </indicators>
+          <calculation>
+            marker_count = count_metadata_indicators(text)
+            if marker_count >= 3: score_metadata += 0.5
+          </calculation>
+        </feature>
+        
+        <feature name="toc_pattern">
+          <detection>
+            Lines match: r'^\s*[IVXLCDM]+\.\s+.{10,50}$'
+            OR: r'^\s*\d+\.\s+.{10,50}$'
+            AND: More than 50% of lines match this pattern
+          </detection>
+          <calculation>
+            if is_toc_pattern(text): score_metadata += 0.8
+          </calculation>
+        </feature>
+        
+        <feature name="rhyme_detection">
+          <poem_signal>End-word rhyming pairs</poem_signal>
+          <prose_signal>No rhyming pattern</prose_signal>
+          <calculation>
+            end_words = [line.split()[-1] for line in lines if line.strip()]
+            rhyming_pairs = detect_rhyme_pairs(end_words)
+            rhyme_ratio = rhyming_pairs / (len(end_words) / 2)
+            if rhyme_ratio > 0.5: score_poem += 0.3
+          </calculation>
+        </feature>
+        
+        <feature name="punctuation_density">
+          <poem_signal>Strategic punctuation (dashes, ellipses, enjambment)</poem_signal>
+          <prose_signal>Standard prose punctuation (periods, commas)</prose_signal>
+          <calculation>
+            dash_count = text.count('--') + text.count('—')
+            ellipsis_count = text.count('...')
+            if dash_count + ellipsis_count > line_count * 0.2: score_poem += 0.2
+          </calculation>
+        </feature>
+      </features>
+      
+      <decision_thresholds>
+        if score_metadata > 0.5: return METADATA
+        elif score_poem > score_prose + 0.3: return POEM
+        elif score_prose > score_poem + 0.3: return PROSE
+        else: return UNCERTAIN (flag for manual review)
+      </decision_thresholds>
+    </stage>
+    
+    <stage id="6" name="Validation and Filtering">
+      <goal>Apply final checks to POEM-classified blocks before extraction</goal>
+      
+      <validation_checks>
+        <check name="minimum_poetry_signals">
+          <requirement>
+            At least 2 of these must be true:
+            1. Line length variance > 200
+            2. Contains rhyming pairs
+            3. Lines start with capitals > 60%
+            4. Non-prose punctuation (dashes, ellipses) present
+            5. Stanza structure detected (blank lines separating groups)
+          </requirement>
+          <action>If fails: Downgrade to UNCERTAIN</action>
+        </check>
+        
+        <check name="anti_toc">
+          <detection>
+            Block contains:
+            - More than 4 lines starting with numbers/roman numerals
+            - AND average line length &lt; 40 characters
+            - AND no punctuation within lines (only at end)
+          </detection>
+          <action>If matches: REJECT as TOC fragment</action>
+        </check>
+        
+        <check name="anti_biographical">
+          <detection>
+            Contains 2+ of:
+            - "born", "died", "educated", "studied"
+            - Past tense biographical verbs
+            - Dates in format "1802", "1825-1887"
+            - Place names with prepositions "in [City]", "at [University]"
+          </detection>
+          <action>If matches: REJECT as biography</action>
+        </check>
+        
+        <check name="anti_prose_paragraph">
+          <detection>
+            - All lines > 60 characters
+            - Lines end mid-sentence (no punctuation or capital on next line)
+            - Sentence count > line count (sentences span multiple lines)
+          </detection>
+          <action>If matches: REJECT as reformatted prose</action>
+        </check>
+        
+        <check name="length_constraints">
+          <requirements>
+            - 4 ≤ line_count ≤ 24 (keep from V1)
+            - character_count ≤ 1400 (keep from V1)
+            - word_count ≤ 180 (keep from V1)
+            - MEDIAN line length: 20-70 characters (new)
+          </requirements>
+          <action>If fails any: REJECT</action>
+        </check>
+      </validation_checks>
+    </stage>
+  </v2_solution>
+  
+  <implementation_guidance>
+    <processing_order>
+      1. Strip Gutenberg boilerplate (Stage 1)
+      2. Remove front matter (Stage 2)
+      3. Remove back matter (Stage 3)
+      4. Remove inline annotations (Stage 4)
+      5. Split remaining text into blocks (2+ blank lines)
+      6. Classify each block (Stage 5)
+      7. Validate POEM blocks (Stage 6)
+      8. Extract validated POEM blocks only
+    </processing_order>
+    
+    <confidence_scoring>
+      <high_confidence>
+        Stages 1-6 all indicate POEM
+        Score > 0.8
+        Action: Auto-extract
+      </high_confidence>
+      
+      <medium_confidence>
+        Stages indicate POEM
+        Score 0.5-0.8
+        Has 1-2 concerning signals
+        Action: Extract but flag for spot-check
+      </medium_confidence>
+      
+      <low_confidence>
+        Mixed signals
+        Score 0.3-0.5
+        Action: Queue for manual review
+      </low_confidence>
+      
+      <reject>
+        Score &lt; 0.3
+        OR any validation check fails
+        Action: Discard
+      </reject>
+    </confidence_scoring>
+    
+    <logging_for_improvement>
+      <log_rejected_blocks>
+        For each rejected block, record:
+        - First 100 characters
+        - Rejection reason (which check failed)
+        - Classification scores
+        - Feature values
+      </log_rejected_blocks>
+      
+      <periodic_review>
+        Sample 50 rejected blocks monthly
+        Identify false negatives
+        Adjust thresholds if precision maintained and recall improves
+      </periodic_review>
+    </logging_for_improvement>
+  </implementation_guidance>
+  
+  <expected_improvements>
+    <precision>
+      <v1>40-60% (measured from manual review)</v1>
+      <v2_target>85-95% (projected from staged filtering)</v2_target>
+      <reasoning>
+        Each stage removes a category of false positives:
+        - Stage 1-2: ~30% of false positives (front matter)
+        - Stage 3: ~15% of false positives (back matter)
+        - Stage 4: ~10% of false positives (inline annotations)
+        - Stage 5-6: ~40% of remaining false positives (prose/metadata)
+        Total reduction: ~70-80% of V1 false positives eliminated
+      </reasoning>
+    </precision>
+    
+    <recall>
+      <v1>~75% (guessed, many edge cases missed)</v1>
+      <v2_target>65-70% (acceptable tradeoff)</v2_target>
+      <reasoning>
+        Prioritizing precision will reduce recall slightly:
+        - More aggressive filtering removes edge cases
+        - Uncertain blocks queued for review rather than auto-extracted
+        - Unusual formatting may be rejected
+        BUT: Better to miss 30% of poems than include 50% non-poems
+      </reasoning>
+    </recall>
+    
+    <manual_review_load>
+      <v1>Overwhelming - 40-60% of extractions need review</v1>
+      <v2_target>Manageable - 10-15% flagged for spot-check</v2_target>
+      <impact>
+        Manual review shifts from:
+        - "Which of these are actually poems?" (exhausting)
+        TO:
+        - "Did we correctly classify these edge cases?" (targeted)
+      </impact>
+    </manual_review_load>
+  </expected_improvements>
+  
+  <test_cases>
+    <test_case id="1" type="toc_rejection">
+      <input>
+        CONTENTS
+        
+        I. Morning Song
+        II. Evening Lament  
+        III. The Wanderer
+        IV. Home Again
+      </input>
+      <v1_result>Extracted as 4 separate "poems"</v1_result>
+      <v2_expected>Stage 2 removes entire TOC section</v2_expected>
+    </test_case>
+    
+    <test_case id="2" type="biographical_rejection">
+      <input>
+        John Ramsay was born in
+        Kilmarnock in 1802 and showed
+        early talent for verse composition.
+        His first collection appeared in 1825.
+      </input>
+      <v1_result>Extracted as poem (4 lines, short)</v1_result>
+      <v2_expected>
+        Stage 5 scores high for METADATA (contains "born", "1802", "1825")
+        Stage 6 anti-biographical check rejects
+      </v2_expected>
+    </test_case>
+    
+    <test_case id="3" type="footnote_removal">
+      <input>
+        The hills are shadows, and they flow
+        From form to form, and nothing stands;
+        They melt like mist, the solid lands, [1]
+        Like clouds they shape themselves and go.
+        
+        [1] Reference to the geological theory popular in Tennyson's time.
+      </input>
+      <v1_result>Extracts entire block including footnote</v1_result>
+      <v2_expected>
+        Stage 4 removes "[1] Reference to..." line
+        Extracts only the 4-line stanza
+      </v2_expected>
+    </test_case>
+    
+    <test_case id="4" type="legitimate_poem">
+      <input>
+        I wandered lonely as a cloud
+        That floats on high o'er vales and hills,
+        When all at once I saw a crowd,
+        A host, of golden daffodils;
+      </input>
+      <v1_result>Correctly extracted</v1_result>
+      <v2_expected>
+        Passes all stages
+        Stage 5 scores: POEM=0.9, PROSE=0.1, METADATA=0.0
+        Extracted with high confidence
+      </v2_expected>
+    </test_case>
+    
+    <test_case id="5" type="prose_paragraph">
+      <input>
+        The poet's use of natural imagery
+        throughout this collection reflects his
+        deep connection to the landscape of
+        his childhood. Notice how water imagery
+        recurs in nearly every poem.
+      </input>
+      <v1_result>Extracted as poem (5 short lines)</v1_result>
+      <v2_expected>
+        Stage 5 scores: PROSE=0.7 (complete sentences, low variance)
+        Contains metadata markers ("the poet's", "collection")
+        Stage 6 anti-prose check rejects
+      </v2_expected>
+    </test_case>
+    
+    <test_case id="6" type="multiple_start_markers">
+      <input>
+        *** START OF THIS PROJECT GUTENBERG EBOOK ***
+        [License text...]
+        *** START OF THE BOOK ***
+        [Actual poetry begins here]
+      </input>
+      <v1_result>Extracts from first marker, includes license</v1_result>
+      <v2_expected>
+        Stage 1 detects multiple markers
+        Uses LAST marker (before actual content)
+        License text excluded
+      </v2_expected>
+    </test_case>
+  </test_cases>
+  
+  <future_enhancements>
+    <enhancement id="1">
+      <name>Genre-Specific Tuning</name>
+      <description>
+        Different poetry genres have different signals:
+        - Sonnets: 14 lines, rhyme scheme
+        - Haiku: 3 lines, syllable patterns
+        - Free verse: Varied structure, enjambment
+        - Ballads: Quatrains, narrative style
+        
+        Could train separate classifiers per genre
+        Or adjust thresholds based on detected genre
+      </description>
+      <priority>Low - V3 consideration</priority>
+    </enhancement>
+    
+    <enhancement id="2">
+      <name>Historical Format Fingerprinting</name>
+      <description>
+        Create format signatures by decade:
+        - 1970s Gutenberg: ASCII art headers, all-caps
+        - 1980s: More structured, but minimal markup
+        - 1990s: Introduction of HTML formatting
+        - 2000s: XHTML, more metadata
+        - 2010s+: EPUB, reflowable text
+        
+        Use detected format to apply era-specific stripping
+      </description>
+      <priority>Medium - Implement if V2 still has issues</priority>
+    </enhancement>
+    
+    <enhancement id="3">
+      <name>Active Learning Pipeline</name>
+      <description>
+        1. Extract poems with V2
+        2. Flag uncertain cases (confidence 0.3-0.7)
+        3. Human reviews flagged cases
+        4. Feed reviews back to improve Stage 5 classifier
+        5. Retrain monthly with accumulated feedback
+        
+        Gradually improves precision/recall without manual rule-writing
+      </description>
+      <priority>High - Implement alongside V2</priority>
+    </enhancement>
+  </future_enhancements>
+  
+  <success_metrics>
+    <metric name="precision">
+      <target>≥ 85%</target>
+      <measurement>Manual review of random sample (n=200) per run</measurement>
+    </metric>
+    
+    <metric name="false_positive_types">
+      <target>
+        - TOC entries: &lt; 2%
+        - Biographical notes: &lt; 3%
+        - Prose paragraphs: &lt; 5%
+        - Footnotes/annotations: &lt; 3%
+        - Other metadata: &lt; 2%
+      </target>
+    </metric>
+    
+    <metric name="recall">
+      <target>≥ 65%</target>
+      <measurement>
+        Compare against ground truth (manually tagged subset)
+        Acceptable to sacrifice recall for precision
+      </measurement>
+    </metric>
+    
+    <metric name="manual_review_rate">
+      <target>&lt; 15% of extractions flagged</target>
+      <measurement>Count of MEDIUM_CONFIDENCE extractions</measurement>
+    </metric>
+  </success_metrics>
+  
+  <related_problems>
+    <reference id="1">Book-Level Selection Too Coarse (Problem #1 - SOLVED)</reference>
+    <reference id="3">Poem Boundary Detection (Problem #3 - TO BE DOCUMENTED)</reference>
+    <reference id="4">Title Extraction Failures (Problem #4 - TO BE DOCUMENTED)</reference>
+  </related_problems>
+  
+</poetry_extraction_problem>
