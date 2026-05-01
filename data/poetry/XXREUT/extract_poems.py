@@ -14,11 +14,11 @@ from typing import List, Dict, Optional, Tuple
 from gutenbergdammit.ziputils import retrieve_one, search, loadmetadata
 
 # Configuration
-ZIP_PATH = "/Users/naokikanado/data/gutenberg-dammit-files-v002.zip"
-SCRIPTS_DIR = Path("/Users/naokikanado/xmy projects/claude-project/data/poetry/scripts")
-DB_DIR = Path("/Users/naokikanado/xmy projects/claude-project/data/poetry/database")
-LOGS_DIR = Path("/Users/naokikanado/xmy projects/claude-project/data/poetry/logs")
-REVIEW_DIR = Path("/Users/naokikanado/xmy projects/claude-project/data/poetry/review")
+ZIP_PATH = "<local-gutenberg-zip>"
+SCRIPTS_DIR = Path("data/poetry/scripts")
+DB_DIR = Path("data/poetry/database")
+LOGS_DIR = Path("data/poetry/logs")
+REVIEW_DIR = Path("data/poetry/review")
 
 # Ensure directories exist
 DB_DIR.mkdir(parents=True, exist_ok=True)

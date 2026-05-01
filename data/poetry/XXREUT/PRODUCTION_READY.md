@@ -11,7 +11,7 @@
 After cleanup, you now have:
 
 ```
-~/xmy projects/claude-project/data/poetry/database/
+data/poetry/database/
 ├── poems.db                      # PRIMARY DATABASE (EU-safe, 11,106 poems)
 └── poems_FINAL_PRODUCTION.db     # BACKUP (identical to poems.db)
 ```
@@ -31,7 +31,7 @@ After cleanup, you now have:
 ## 📊 YOUR PRODUCTION DATABASE
 
 ### Database Details
-- **File**: `~/xmy projects/claude-project/data/poetry/database/poems.db`
+- **File**: `data/poetry/database/poems.db`
 - **Size**: 7.8 MB
 - **Format**: SQLite 3
 - **Total Poems**: 11,106
@@ -98,28 +98,28 @@ Each poem includes:
 ### Sample Query
 ```bash
 # Get a random poem
-sqlite3 ~/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   "SELECT title, author, text FROM poems ORDER BY RANDOM() LIMIT 1;"
 ```
 
 ### Search by Author
 ```bash
 # Find Emily Dickinson poems
-sqlite3 ~/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   "SELECT title FROM poems WHERE author = 'Emily Dickinson';"
 ```
 
 ### Filter by Length
 ```bash
 # Get sonnets (14 lines)
-sqlite3 ~/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   "SELECT title, author FROM poems WHERE line_count = 14 LIMIT 10;"
 ```
 
 ### Export to JSON
 ```bash
 # Export all poems
-sqlite3 ~/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   -json "SELECT * FROM poems;" > all_poems.json
 ```
 
@@ -217,8 +217,8 @@ You now have redundancy:
 ### Recommended Backup
 ```bash
 # Create timestamped backup
-cp ~/xmy\ projects/claude-project/data/poetry/database/poems.db \
-   ~/xmy\ projects/claude-project/data/poetry/database/poems_backup_$(date +%Y%m%d).db
+cp data/poetry/database/poems.db \
+   data/poetry/database/poems_backup_$(date +%Y%m%d).db
 ```
 
 ---
@@ -317,24 +317,24 @@ Your database includes:
 
 ### Database Path
 ```
-~/xmy projects/claude-project/data/poetry/database/poems.db
+data/poetry/database/poems.db
 ```
 
 ### Connect from Python
 ```python
 import sqlite3
-conn = sqlite3.connect('~/xmy projects/claude-project/data/poetry/database/poems.db')
+conn = sqlite3.connect('data/poetry/database/poems.db')
 ```
 
 ### Connect from Node.js
 ```javascript
 const sqlite3 = require('sqlite3');
-const db = new sqlite3.Database('~/xmy projects/claude-project/data/poetry/database/poems.db');
+const db = new sqlite3.Database('data/poetry/database/poems.db');
 ```
 
 ### View in CLI
 ```bash
-sqlite3 ~/xmy\ projects/claude-project/data/poetry/database/poems.db
+sqlite3 data/poetry/database/poems.db
 ```
 
 ---

@@ -13,11 +13,11 @@ I need you to build a poetry database by extracting individual poems from Projec
 using the gutenberg-dammit corpus.
 
 SETUP:
-- Source ZIP: /Users/naokikanado/data/gutenberg-dammit-files-v002.zip
-- Scripts directory: /Users/naokikanado/xmy\ projects/claude-project/data/poetry/scripts
-- Database directory: /Users/naokikanado/xmy\ projects/claude-project/data/poetry/database
-- Logs directory: /Users/naokikanado/xmy\ projects/claude-project/data/poetry/logs
-- Review directory: /Users/naokikanado/xmy\ projects/claude-project/data/poetry/review
+- Source ZIP: <local-gutenberg-zip>
+- Scripts directory: data/poetry/scripts
+- Database directory: data/poetry/database
+- Logs directory: data/poetry/logs
+- Review directory: data/poetry/review
 
 Note: gutenbergdammit is already installed.
 

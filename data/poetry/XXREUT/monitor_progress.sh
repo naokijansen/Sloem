@@ -1,8 +1,8 @@
 #!/bin/bash
 # Monitor poetry extraction progress
 
-LOG_FILE="/Users/naokikanado/xmy projects/claude-project/data/poetry/logs/full_extraction.log"
-DB_FILE="/Users/naokikanado/xmy projects/claude-project/data/poetry/database/poems.db"
+LOG_FILE="data/poetry/logs/full_extraction.log"
+DB_FILE="data/poetry/database/poems.db"
 
 echo "=== Poetry Extraction Progress Monitor ==="
 echo ""

@@ -8,8 +8,8 @@ import sqlite3
 from datetime import datetime
 
 # Database paths
-SOURCE_DB = "/Users/naokikanado/xmy projects/claude-project/data/poetry/database/poems.db"
-EU_SAFE_DB = "/Users/naokikanado/xmy projects/claude-project/data/poetry/database/poems_eu_safe.db"
+SOURCE_DB = "data/poetry/database/poems.db"
+EU_SAFE_DB = "data/poetry/database/poems_eu_safe.db"
 
 # Authors with known death dates AFTER 1954 (still under copyright in EU)
 # Source: Wikipedia and literary databases

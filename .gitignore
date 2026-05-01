@@ -1,18 +1,33 @@
-*.db
+# macOS
+.DS_Store
+
+# Logs / generated files
 *.log
+logs/
+__pycache__/
+
+# Archives and document exports
 *.zip
 *.pdf
 *.docx
 *.pages
-logs/
-__pycache__/
-.DS_Store
+
+# Local agent/tooling state
+.claude/
+
+# Xcode generated state
+DerivedData/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# Poetry pipeline generated/local state
+*.db
+data/poetry/scripts/logs/
+data/poetry/scripts/backups/
+data/poetry/scripts/review/
+data/poetry/scripts/database/
+data/poetry/scripts/.claude/
+data/poetry/review/
 backups/
 review/
-.claude/
-poetry/scripts/logs/
-poetry/scripts/backups/
-poetry/scripts/review/
-poetry/scripts/database/
-poetry/scripts/.claude/
-poetry/review/

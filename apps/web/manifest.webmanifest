@@ -1,0 +1,17 @@
+{
+  "name": "Sloem",
+  "short_name": "Sloem",
+  "description": "One carefully chosen poem, every morning.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F5F0E8",
+  "theme_color": "#F5F0E8",
+  "icons": [
+    {
+      "src": "assets/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -20,7 +20,7 @@ This is **MUCH longer** than US law (which uses publication date, not death date
 
 I've created a **filtered EU-safe database** for you:
 
-**Location**: `~/xmy projects/claude-project/data/poetry/database/poems_eu_safe.db`
+**Location**: `data/poetry/database/poems_eu_safe.db`
 
 ### EU-Safe Database Stats
 - **11,106 poems** (down from 18,553)
@@ -103,7 +103,7 @@ Plus many more classical and historical poets.
 ### Option 1: Use EU-Safe Database (RECOMMENDED)
 ```bash
 # Use this database for EU deployment
-~/xmy projects/claude-project/data/poetry/database/poems_eu_safe.db
+data/poetry/database/poems_eu_safe.db
 ```
 - **11,106 poems** from verified public domain authors
 - **Zero legal risk** in EU

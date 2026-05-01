@@ -20,8 +20,8 @@ import termios
 from pathlib import Path
 
 # Paths
-DB_PATH = Path('/Users/naokikanado/xmy projects/claude-project/data/poetry/database/poems.db')
-GOLD_STANDARD_DIR = Path('/Users/naokikanado/xmy projects/claude-project/data/poetry/gold-standard')
+DB_PATH = Path('data/poetry/database/poems.db')
+GOLD_STANDARD_DIR = Path('data/poetry/gold-standard')
 ACCEPTS_FILE = GOLD_STANDARD_DIR / 'accepts.txt'
 REJECTS_FILE = GOLD_STANDARD_DIR / 'rejects.txt'
 

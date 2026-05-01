@@ -457,7 +457,7 @@ print("✅ Report saved to gold-standard/EVALUATION_REPORT.txt")
 
 **Clear and reset**:
 ```bash
-cd "/Users/naokikanado/xmy projects/claude-project/data/poetry"
+cd "data/poetry"
 rm database/poems.db scripts/database/poems.db
 rm -rf scripts/logs
 cd scripts && mkdir -p logs
@@ -468,10 +468,10 @@ cd scripts && mkdir -p logs
 cd scripts
 BOOK_IDS="13,19,20,26,58,109,136,151,207,213,214,228,230,232,258,259,261,262,263,264,266,301,304,309,312,313,315,317,323,328,334,353,390,391,392,397,400,409,424,438,441,442,454,458,487,574,579,591,592,596,610,615,617,618,649,651,658,679,692,757,772,785,791,795,835,841,845,931,933,934,937,941,962,981,982,995,1019,1020,1021,1030,1031,1034,1035,1040,1041,1042,1054,1057,1062"
 
-python3 extract_poems_v2.py --zip_path /Users/naokikanado/data/gutenberg-dammit-files-v002.zip --mode candidates --book_ids $BOOK_IDS
-python3 extract_poems_v2.py --zip_path /Users/naokikanado/data/gutenberg-dammit-files-v002.zip --mode clean --book_ids $BOOK_IDS
-python3 extract_poems_v2.py --zip_path /Users/naokikanado/data/gutenberg-dammit-files-v002.zip --mode segment --book_ids $BOOK_IDS
-python3 extract_poems_v2.py --zip_path /Users/naokikanado/data/gutenberg-dammit-files-v002.zip --mode extract --book_ids $BOOK_IDS
+python3 extract_poems_v2.py --zip_path <local-gutenberg-zip> --mode candidates --book_ids $BOOK_IDS
+python3 extract_poems_v2.py --zip_path <local-gutenberg-zip> --mode clean --book_ids $BOOK_IDS
+python3 extract_poems_v2.py --zip_path <local-gutenberg-zip> --mode segment --book_ids $BOOK_IDS
+python3 extract_poems_v2.py --zip_path <local-gutenberg-zip> --mode extract --book_ids $BOOK_IDS
 ```
 
 **Copy database and evaluate**:

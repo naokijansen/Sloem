@@ -52,25 +52,25 @@ data/poetry/
 
 ### View Database Stats
 ```bash
-sqlite3 ~/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   "SELECT COUNT(*) as poems, COUNT(DISTINCT author) as authors FROM poems;"
 ```
 
 ### Get Random Poem
 ```bash
-sqlite3 ~/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   "SELECT title, author, text FROM poems ORDER BY RANDOM() LIMIT 1;"
 ```
 
 ### Search by Author
 ```bash
-sqlite3 ~/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   "SELECT title FROM poems WHERE author = 'Emily Dickinson';"
 ```
 
 ### Export to JSON
 ```bash
-sqlite3 ~/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   -json "SELECT * FROM poems LIMIT 100;" > sample.json
 ```
 
@@ -243,7 +243,7 @@ Items filtered out during extraction:
 
 ### Data Source
 - **Project Gutenberg** via `gutenberg-dammit` corpus
-- Source: `/Users/naokikanado/data/gutenberg-dammit-files-v002.zip`
+- Source: `<local-gutenberg-zip>`
 - Total books in corpus: 50,729
 - Poetry books: 738
 
@@ -328,7 +328,7 @@ When using this database:
 
 ```bash
 # Database location
-DB="~/xmy projects/claude-project/data/poetry/database/poems.db"
+DB="data/poetry/database/poems.db"
 
 # Count poems
 sqlite3 "$DB" "SELECT COUNT(*) FROM poems;"

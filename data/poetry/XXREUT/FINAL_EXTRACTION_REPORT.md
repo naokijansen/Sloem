@@ -124,7 +124,7 @@ Poems received confidence scores (0.0-1.0) based on:
 
 ## 💾 DATABASE INFORMATION
 
-**Location**: `/Users/naokikanado/xmy projects/claude-project/data/poetry/database/poems.db`
+**Location**: `data/poetry/database/poems.db`
 **Format**: SQLite 3
 **Size**: ~12 MB
 
@@ -262,25 +262,25 @@ Potential improvements for future iterations:
 
 ### View Random Poems
 ```bash
-sqlite3 /Users/naokikanado/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   "SELECT title, author, text FROM poems ORDER BY RANDOM() LIMIT 1;"
 ```
 
 ### Search by Author
 ```bash
-sqlite3 /Users/naokikanado/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   "SELECT title, line_count FROM poems WHERE author LIKE '%Dickinson%';"
 ```
 
 ### Filter by Length
 ```bash
-sqlite3 /Users/naokikanado/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   "SELECT title, author FROM poems WHERE line_count = 14 LIMIT 10;"  # Sonnets
 ```
 
 ### Export to JSON
 ```bash
-sqlite3 /Users/naokikanado/xmy\ projects/claude-project/data/poetry/database/poems.db \
+sqlite3 data/poetry/database/poems.db \
   -json "SELECT * FROM poems LIMIT 100;" > poems_sample.json
 ```
 

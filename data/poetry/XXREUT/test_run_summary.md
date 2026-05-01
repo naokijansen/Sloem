@@ -66,7 +66,7 @@ The extraction used three delimiter patterns:
 - **numbered** (Arabic numerals): Rarely used
 
 ## Sample Quality
-Review `/Users/naokikanado/xmy projects/claude-project/data/poetry/logs/sample.txt` for 20 random poem samples. Visual inspection shows:
+Review `data/poetry/logs/sample.txt` for 20 random poem samples. Visual inspection shows:
 - Clean poem extraction (minimal header/footer artifacts)
 - Proper title detection
 - Author attribution from book metadata
@@ -74,7 +74,7 @@ Review `/Users/naokikanado/xmy projects/claude-project/data/poetry/logs/sample.t
 
 ## Database Schema
 SQLite database located at:
-`/Users/naokikanado/xmy projects/claude-project/data/poetry/database/poems.db`
+`data/poetry/database/poems.db`
 
 Contains 2,557 poems with metadata:
 - title, author, year, text
